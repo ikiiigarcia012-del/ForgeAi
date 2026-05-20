@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ForgeAI Fitness</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{
+  --blue:#2563eb;--purple:#9333ea;--cyan:#06b6d4;--green:#10b981;--pink:#ec4899;
+  --orange:#f97316;--red:#ef4444;--yellow:#eab308;
+  --bg:#050816;--surface:rgba(255,255,255,.05);--border:rgba(255,255,255,.08);
+  --text:#e2e8f0;--muted:#94a3b8;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;min-height:100vh}
+.orb{position:fixed;border-radius:50%;filter:blur(140px);pointer-events:none;z-index:0}
+.orb1{width:700px;height:700px;background:#2563eb22;top:-300px;left:-200px}
+.orb2{width:600px;height:600px;background:#9333ea22;bottom:-200px;right:-200px}
+.orb3{width:400px;height:400px;background:#06b6d422;top:50%;left:50%;transform:translate(-50%,-50%)}
+.hidden{display:none!important}
+/* ── Glass ── */
+.glass{background:rgba(255,255,255,.04);backdrop-filter:blur(20px);border:1px solid var(--border);box-shadow:0 8px 32px rgba(0,0,0,.4)}
+/* ── Register ── */
+#registerScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;position:relative;z-index:1}
+.reg-box{width:100%;max-width:500px;border-radius:32px;padding:48px;animation:fadeUp .8s ease}
+.logo-text{font-family:'Syne',sans-serif;font-size:2.8rem;font-weight:800;background:linear-gradient(135deg,#60a5fa,#a78bfa,#34d399);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;margin-bottom:8px}
+.reg-sub{color:var(--muted);text-align:center;line-height:1.7;margin-bottom:32px;font-size:.95rem}
+.field{margin-top:14px}
+.field label{display:block;font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;padding:14px 18px;background:#0d1326;border:1px solid rgba(255,255,255,.1);border-radius:16px;color:var(--text);font-family:inherit;font-size:.95rem;outline:none;transition:.2s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:rgba(99,102,241,.6);box-shadow:0 0 0 3px rgba(99,102,241,.15)}
+.field select option{background:#0d1326}
+.btn-primary{width:100%;padding:15px;border-radius:16px;background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;font-weight:700;font-size:1rem;border:none;cursor:pointer;margin-top:20px;transition:.3s;font-family:inherit}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 30px rgba(99,102,241,.4)}
+.btn-primary:active{transform:translateY(0)}
+/* ── App Shell ── */
+#app{position:relative;z-index:1}
+/* ── Sidebar ── */
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:260px;background:#080f24;border-right:1px solid var(--border);padding:0;overflow-y:auto;z-index:100;display:flex;flex-direction:column}
+.sidebar-logo{padding:28px 24px 20px;border-bottom:1px solid var(--border)}
+.sidebar-logo .logo-text{font-size:1.4rem;text-align:left}
+.sidebar-logo p{color:var(--muted);font-size:.78rem;margin-top:2px}
+.nav-section{padding:16px 16px 8px;color:var(--muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.1em}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 20px;border-radius:12px;margin:2px 10px;cursor:pointer;transition:.2s;color:var(--muted);font-size:.9rem}
+.nav-item:hover{background:rgba(255,255,255,.06);color:var(--text)}
+.nav-item.active{background:linear-gradient(135deg,rgba(37,99,235,.3),rgba(147,51,234,.3));color:#fff;border:1px solid rgba(99,102,241,.3)}
+.nav-item .ni{font-size:1.1rem;width:20px;text-align:center}
+.sidebar-user{margin-top:auto;padding:20px;border-top:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.sidebar-avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem;flex-shrink:0}
+.sidebar-user-info{min-width:0}
+.sidebar-user-info p{font-size:.85rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-user-info span{font-size:.75rem;color:var(--muted)}
+/* ── Main Content ── */
+.main{margin-left:260px;padding:32px 36px;min-height:100vh}
+.page{display:none}
+.page.active{display:block}
+/* ── Page Header ── */
+.page-header{margin-bottom:32px}
+.page-header h1{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;margin-bottom:6px}
+.page-header p{color:var(--muted);font-size:.95rem}
+/* ── Cards & Grids ── */
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.card{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:24px;padding:24px}
+.card-title{font-size:1.05rem;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.card-sub{color:var(--muted);font-size:.82rem;line-height:1.5}
+/* ── Stat Cards ── */
+.stat-card{border-radius:20px;padding:20px;border:1px solid var(--border)}
+.stat-card .stat-label{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.stat-card .stat-value{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800}
+.stat-card .stat-change{font-size:.78rem;margin-top:4px}
+.stat-change.up{color:var(--green)}
+.stat-change.down{color:var(--red)}
+/* ── Badges ── */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;font-size:.76rem;font-weight:700}
+.badge-blue{background:rgba(37,99,235,.2);color:#93c5fd;border:1px solid rgba(37,99,235,.3)}
+.badge-green{background:rgba(16,185,129,.2);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
+.badge-purple{background:rgba(147,51,234,.2);color:#c4b5fd;border:1px solid rgba(147,51,234,.3)}
+.badge-orange{background:rgba(249,115,22,.2);color:#fdba74;border:1px solid rgba(249,115,22,.3)}
+.badge-red{background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
+.badge-cyan{background:rgba(6,182,212,.2);color:#67e8f9;border:1px solid rgba(6,182,212,.3)}
+/* ── Section title ── */
+.section-title{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;margin-bottom:18px;display:flex;align-items:center;gap:10px}
+/* ── Equipment multiselect ── */
+.equip-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+.equip-option{padding:10px 14px;border-radius:12px;border:1px solid var(--border);cursor:pointer;font-size:.85rem;transition:.2s;display:flex;align-items:center;gap:8px;color:var(--muted)}
+.equip-option:hover{border-color:rgba(99,102,241,.4);color:var(--text)}
+.equip-option.selected{background:rgba(99,102,241,.15);border-color:rgba(99,102,241,.6);color:#fff}
+/* ── Exercise Cards ── */
+.exercise-card{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:18px;padding:20px;margin-bottom:12px;transition:.2s}
+.exercise-card:hover{border-color:rgba(99,102,241,.3);transform:translateX(2px)}
+.exercise-header{display:flex;align-items:start;justify-content:space-between;margin-bottom:10px}
+.exercise-name{font-weight:700;font-size:1rem}
+.exercise-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ex-tag{padding:4px 10px;border-radius:999px;font-size:.73rem;font-weight:600}
+.ex-tag-blue{background:rgba(37,99,235,.15);color:#93c5fd}
+.ex-tag-green{background:rgba(16,185,129,.15);color:#6ee7b7}
+.ex-tag-orange{background:rgba(249,115,22,.15);color:#fdba74}
+.ex-tag-red{background:rgba(239,68,68,.15);color:#fca5a5}
+.btn-yt{padding:8px 16px;border-radius:10px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:#fca5a5;font-size:.8rem;font-weight:700;cursor:pointer;transition:.2s;font-family:inherit}
+.btn-yt:hover{background:rgba(239,68,68,.25)}
+.btn-sm{padding:9px 18px;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;font-weight:700;font-size:.85rem;border:none;cursor:pointer;transition:.3s;font-family:inherit}
+.btn-sm:hover{transform:translateY(-1px);box-shadow:0 0 20px rgba(99,102,241,.3)}
+/* ── Nutrition ── */
+.meal-card{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:14px;padding:14px 18px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.meal-macros{display:flex;gap:12px;font-size:.78rem}
+.macro-pill{padding:3px 10px;border-radius:999px;font-weight:700}
+.macro-p{background:rgba(37,99,235,.2);color:#93c5fd}
+.macro-c{background:rgba(234,179,8,.2);color:#fde047}
+.macro-f{background:rgba(239,68,68,.2);color:#fca5a5}
+/* ── Chat ── */
+.chat-container{display:flex;flex-direction:column;height:520px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:24px;overflow:hidden}
+.chat-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.chat-ai-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--blue));display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+.chat-messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+.chat-messages::-webkit-scrollbar{width:4px}
+.chat-messages::-webkit-scrollbar-track{background:transparent}
+.chat-messages::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:999px}
+.msg{max-width:78%;padding:12px 16px;border-radius:18px;font-size:.9rem;line-height:1.6}
+.msg-ai{background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.2);align-self:flex-start;border-bottom-left-radius:4px}
+.msg-user{background:linear-gradient(135deg,rgba(37,99,235,.3),rgba(147,51,234,.3));border:1px solid rgba(99,102,241,.3);align-self:flex-end;border-bottom-right-radius:4px}
+.msg-typing{display:flex;gap:4px;align-items:center;padding:14px 16px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:bounce .9s infinite}
+.dot:nth-child(2){animation-delay:.2s}
+.dot:nth-child(3){animation-delay:.4s}
+.chat-input-area{padding:16px;border-top:1px solid var(--border);display:flex;gap:10px}
+.chat-input{flex:1;padding:12px 16px;background:#0d1326;border:1px solid rgba(255,255,255,.1);border-radius:14px;color:var(--text);font-family:inherit;font-size:.9rem;outline:none;resize:none}
+.chat-input:focus{border-color:rgba(99,102,241,.5)}
+.btn-send{padding:12px 20px;border-radius:14px;background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;border:none;cursor:pointer;font-weight:700;transition:.2s;font-family:inherit}
+.btn-send:hover{transform:scale(1.03)}
+/* ── League ── */
+.league-row{display:flex;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.league-row:last-child{border-bottom:none}
+.rank-num{width:32px;font-weight:800;font-size:.9rem;color:var(--muted)}
+.rank-num.gold{color:#fde047}
+.rank-num.silver{color:#e2e8f0}
+.rank-num.bronze{color:#fdba74}
+.rank-name{flex:1;font-weight:600;font-size:.9rem}
+.rank-score{font-weight:700;font-size:.9rem;color:#93c5fd}
+/* ── Progress bars ── */
+.prog-bar-wrap{background:rgba(255,255,255,.07);border-radius:999px;height:8px;margin-top:6px;overflow:hidden}
+.prog-bar{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--blue),var(--purple));transition:.8s}
+/* ── Warning ── */
+.warning{color:#fca5a5;font-size:.82rem;margin-top:8px;display:flex;align-items:center;gap:6px}
+.success-msg{color:#6ee7b7;font-size:.82rem;margin-top:8px}
+/* ── Tabs ── */
+.tabs{display:flex;gap:4px;background:rgba(255,255,255,.04);border-radius:14px;padding:4px;margin-bottom:20px}
+.tab{flex:1;padding:9px;text-align:center;border-radius:10px;cursor:pointer;font-size:.85rem;font-weight:600;transition:.2s;color:var(--muted)}
+.tab.active{background:linear-gradient(135deg,rgba(37,99,235,.4),rgba(147,51,234,.4));color:#fff}
+/* ── Trainer badge ── */
+.trainer-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;font-size:.8rem;font-weight:700;border:1px solid}
+.t-strict{background:rgba(239,68,68,.15);color:#fca5a5;border-color:rgba(239,68,68,.3)}
+.t-moderate{background:rgba(234,179,8,.15);color:#fde047;border-color:rgba(234,179,8,.3)}
+.t-beginner{background:rgba(16,185,129,.15);color:#6ee7b7;border-color:rgba(16,185,129,.3)}
+/* ── Animations ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin .8s linear infinite;display:inline-block}
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:999px}
+/* ── Responsive ── */
+@media(max-width:900px){
+  .sidebar{display:none}
+  .main{margin-left:0;padding:20px}
+  .grid-2,.grid-3,.grid-4{grid-template-columns:1fr}
+}
+select option{background:#0d1326;color:#fff}
+.divider{height:1px;background:var(--border);margin:20px 0}
+</style>
+</head>
+<body>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<!-- ════════════════ REGISTER ════════════════ -->
+<div id="registerScreen">
+  <div class="reg-box glass">
+    <div class="logo-text">ForgeAI Fitness</div>
+    <p class="reg-sub">La plataforma de entrenamiento con IA más avanzada. Nutrición, rutinas adaptativas y análisis en tiempo real.</p>
+    <div class="field"><label>Nombre</label><input id="reg_nombre" placeholder="Tu nombre"></div>
+    <div class="field"><label>Apellidos</label><input id="reg_apellido" placeholder="Tus apellidos"></div>
+    <div class="field"><label>Objetivo</label>
+      <select id="reg_objetivo">
+        <option>Ganar músculo</option><option>Perder grasa</option><option>Aumentar fuerza</option>
+        <option>Mejorar resistencia</option><option>Fitness general</option>
+      </select>
+    </div>
+    <div class="field"><label>Entrenador IA</label>
+      <select id="reg_trainer">
+        <option value="strict">🔥 Entrenador Estricto — Alto rendimiento</option>
+        <option value="moderate">⚡ Entrenador Moderado — Equilibrado</option>
+        <option value="beginner">🛡️ Entrenador Principiante — Seguro y progresivo</option>
+      </select>
+    </div>
+    <div class="field"><label>Nivel</label>
+      <select id="reg_level">
+        <option>Principiante (0-1 año)</option><option>Intermedio (1-3 años)</option><option>Avanzado (3+ años)</option>
+      </select>
+    </div>
+    <button class="btn-primary" onclick="enterApp()">Entrar a ForgeAI →</button>
+  </div>
+</div>
+
+<!-- ════════════════ APP ════════════════ -->
+<div id="app" class="hidden">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-text">ForgeAI</div>
+      <p>Plataforma IA Premium</p>
+    </div>
+    <div class="nav-section">Principal</div>
+    <div class="nav-item active" onclick="showPage('dashboard')"><span class="ni">📊</span>Dashboard</div>
+    <div class="nav-item" onclick="showPage('workout')"><span class="ni">🏋️</span>Rutina IA</div>
+    <div class="nav-item" onclick="showPage('nutrition')"><span class="ni">🥗</span>Nutrición</div>
+    <div class="nav-section">Comunidad</div>
+    <div class="nav-item" onclick="showPage('leagues')"><span class="ni">🏆</span>Ligas de Fuerza</div>
+    <div class="nav-item" onclick="showPage('chat')"><span class="ni">🤖</span>Chat de Progreso IA</div>
+    <div class="nav-section">Personal</div>
+    <div class="nav-item" onclick="showPage('analytics')"><span class="ni">📈</span>Analíticas</div>
+    <div class="nav-item" onclick="showPage('reviews')"><span class="ni">⭐</span>Opiniones</div>
+    <div class="sidebar-user">
+      <div class="sidebar-avatar" id="s_avatar">F</div>
+      <div class="sidebar-user-info">
+        <p id="s_name">Atleta</p>
+        <span id="s_trainer">Entrenador IA</span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- ══ DASHBOARD ══ -->
+    <div id="page_dashboard" class="page active">
+      <div class="page-header">
+        <h1>¡Bienvenido de vuelta, <span id="d_name">Atleta</span>! 👋</h1>
+        <p>Tu progreso de hoy y resumen de actividad con IA.</p>
+      </div>
+      <div class="grid-4" style="margin-bottom:24px">
+        <div class="stat-card glass">
+          <div class="stat-label">Calorías hoy</div>
+          <div class="stat-value" id="stat_cal" style="color:var(--orange)">0</div>
+          <div class="stat-change up" id="stat_cal_ch">— kcal registradas</div>
+        </div>
+        <div class="stat-card glass">
+          <div class="stat-label">Proteína</div>
+          <div class="stat-value" id="stat_prot" style="color:#93c5fd">0g</div>
+          <div class="stat-change" id="stat_prot_ch">— de objetivo 150g</div>
+        </div>
+        <div class="stat-card glass">
+          <div class="stat-label">Ejercicios generados</div>
+          <div class="stat-value" id="stat_ex" style="color:#c4b5fd">0</div>
+          <div class="stat-change up">↑ Esta semana</div>
+        </div>
+        <div class="stat-card glass">
+          <div class="stat-label">Racha activa</div>
+          <div class="stat-value" id="stat_streak" style="color:var(--green)">1</div>
+          <div class="stat-change up">↑ días consecutivos</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card glass">
+          <div class="section-title">📈 Rendimiento semanal</div>
+          <canvas id="dashChart" height="180"></canvas>
+        </div>
+        <div class="card glass">
+          <div class="section-title">🤖 Consejo del Entrenador IA</div>
+          <div id="ai_tip" style="color:var(--muted);line-height:1.8;font-size:.9rem">Cargando consejo personalizado...</div>
+          <div style="margin-top:16px" id="trainer_badge_wrap"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ WORKOUT ══ -->
+    <div id="page_workout" class="page">
+      <div class="page-header">
+        <h1>🏋️ Rutina IA</h1>
+        <p>Generación estricta según tu equipamiento seleccionado.</p>
+      </div>
+      <div class="grid-2" style="margin-bottom:24px">
+        <div class="card glass">
+          <div class="card-title">⚙️ Equipamiento disponible</div>
+          <p class="card-sub">Selecciona el equipo que tienes. Solo se generarán ejercicios para ese equipo.</p>
+          <div class="equip-grid" id="equip_grid"></div>
+        </div>
+        <div class="card glass">
+          <div class="card-title">🎯 Configurar Rutina</div>
+          <div class="field"><label>Grupo muscular</label>
+            <select id="wk_muscle" style="background:#0d1326;border:1px solid rgba(255,255,255,.1);color:#fff;border-radius:14px;width:100%;padding:12px 16px;font-family:inherit">
+              <option>Pecho</option><option>Espalda</option><option>Piernas</option><option>Brazos</option>
+              <option>Hombros</option><option>Core</option><option>Full Body</option>
+            </select>
+          </div>
+          <div class="field"><label>Rango de fuerza</label>
+            <select id="wk_strength" style="background:#0d1326;border:1px solid rgba(255,255,255,.1);color:#fff;border-radius:14px;width:100%;padding:12px 16px;font-family:inherit">
+            </select>
+          </div>
+          <div style="margin-top:16px" id="wk_trainer_badge"></div>
+          <button class="btn-primary" style="margin-top:14px" onclick="generateWorkout()">⚡ Generar Rutina IA</button>
+        </div>
+      </div>
+      <div class="card glass">
+        <div class="section-title">🏋️ Rutina Generada</div>
+        <div id="workout_area"><p style="color:var(--muted);font-size:.9rem">Selecciona equipo y grupo muscular para generar tu rutina personalizada.</p></div>
+      </div>
+    </div>
+
+    <!-- ══ NUTRITION ══ -->
+    <div id="page_nutrition" class="page">
+      <div class="page-header">
+        <h1>🥗 Nutricionista IA</h1>
+        <p>Análisis nutricional inteligente con base de datos expandida.</p>
+      </div>
+      <div class="grid-2" style="margin-bottom:24px">
+        <div class="card glass">
+          <div class="card-title">➕ Registrar Comida</div>
+          <div class="field"><label>Alimento o comida</label><input id="food_input" placeholder="Ej: 200g pollo a la plancha, tortilla de 3 huevos..."></div>
+          <div class="field"><label>Tipo de comida</label>
+            <select id="food_type" style="background:#0d1326;border:1px solid rgba(255,255,255,.1);color:#fff;border-radius:14px;width:100%;padding:12px 16px;font-family:inherit">
+              <option>Desayuno</option><option>Comida</option><option>Merienda</option><option>Cena</option><option>Pre-entreno</option><option>Post-entreno</option>
+            </select>
+          </div>
+          <button class="btn-sm" style="margin-top:14px;width:100%" onclick="addFood()">🔬 Analizar con IA</button>
+          <div id="food_warning" class="warning hidden"></div>
+          <div id="food_success" class="success-msg hidden"></div>
+        </div>
+        <div class="card glass">
+          <div class="card-title">📊 Macros del día</div>
+          <canvas id="nutri_chart" height="180"></canvas>
+          <div id="nutri_feedback" style="margin-top:14px;color:var(--muted);font-size:.85rem;line-height:1.7">Registra alimentos para ver tu análisis nutricional.</div>
+        </div>
+      </div>
+      <div class="card glass">
+        <div class="section-title">📋 Registro de hoy</div>
+        <div id="meal_history"><p style="color:var(--muted);font-size:.9rem">No hay comidas registradas hoy.</p></div>
+      </div>
+    </div>
+
+    <!-- ══ CHAT IA ══ -->
+    <div id="page_chat" class="page">
+      <div class="page-header">
+        <h1>🤖 Chat de Progreso IA</h1>
+        <p>Tu entrenador IA personal analiza tu progreso y te da feedback real.</p>
+      </div>
+      <div class="grid-2" style="margin-bottom:24px;align-items:start">
+        <div class="chat-container">
+          <div class="chat-header">
+            <div class="chat-ai-avatar">🤖</div>
+            <div>
+              <p style="font-weight:700;font-size:.9rem">ForgeAI Coach</p>
+              <p style="color:var(--green);font-size:.75rem">● Activo y analizando tu progreso</p>
+            </div>
+          </div>
+          <div class="chat-messages" id="chat_msgs"></div>
+          <div class="chat-input-area">
+            <textarea id="chat_input" class="chat-input" rows="2" placeholder="Cuéntame cómo fue tu entrenamiento, cómo te sientes..."></textarea>
+            <button class="btn-send" onclick="sendChatMsg()">Enviar</button>
+          </div>
+        </div>
+        <div>
+          <div class="card glass" style="margin-bottom:16px">
+            <div class="card-title">📊 Tu progreso resumido</div>
+            <div style="margin-top:12px">
+              <div style="display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:4px"><span>Fuerza pecho</span><span style="color:#6ee7b7">+12%</span></div>
+              <div class="prog-bar-wrap"><div class="prog-bar" style="width:72%"></div></div>
+              <div style="display:flex;justify-content:space-between;font-size:.85rem;margin:12px 0 4px"><span>Fuerza espalda</span><span style="color:#6ee7b7">+8%</span></div>
+              <div class="prog-bar-wrap"><div class="prog-bar" style="width:58%"></div></div>
+              <div style="display:flex;justify-content:space-between;font-size:.85rem;margin:12px 0 4px"><span>Consistencia</span><span style="color:#fde047">Buena</span></div>
+              <div class="prog-bar-wrap"><div class="prog-bar" style="width:65%;background:linear-gradient(90deg,var(--yellow),var(--orange))"></div></div>
+              <div style="display:flex;justify-content:space-between;font-size:.85rem;margin:12px 0 4px"><span>Nutrición</span><span id="prog_nutri_label" style="color:var(--muted)">Sin datos</span></div>
+              <div class="prog-bar-wrap"><div class="prog-bar" id="prog_nutri_bar" style="width:0%"></div></div>
+            </div>
+          </div>
+          <div class="card glass">
+            <div class="card-title">💡 Preguntas sugeridas</div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+              <button class="btn-sm" style="text-align:left;padding:10px 14px;font-size:.82rem" onclick="askSuggested('¿Cómo está evolucionando mi fuerza este mes?')">¿Cómo va mi fuerza este mes?</button>
+              <button class="btn-sm" style="text-align:left;padding:10px 14px;font-size:.82rem" onclick="askSuggested('¿Estoy comiendo bien para mis objetivos?')">¿Mi nutrición está bien?</button>
+              <button class="btn-sm" style="text-align:left;padding:10px 14px;font-size:.82rem" onclick="askSuggested('Me siento muy cansado últimamente, ¿qué me recomiendas?')">Me siento muy cansado...</button>
+              <button class="btn-sm" style="text-align:left;padding:10px 14px;font-size:.82rem" onclick="askSuggested('¿Cuándo debería aumentar el peso en mis ejercicios?')">¿Cuándo aumentar el peso?</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ LEAGUES ══ -->
+    <div id="page_leagues" class="page">
+      <div class="page-header">
+        <h1>🏆 Ligas de Fuerza</h1>
+        <p>Compite globalmente y valida tu fuerza con IA.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card glass">
+          <div class="section-title">🏅 Bench Press League — Mayo 2025</div>
+          <div class="badge badge-blue" style="margin-bottom:16px">🤖 Validación IA Activa</div>
+          <div id="league_bench"></div>
+          <div class="divider"></div>
+          <div class="field"><label>Registrar marca (kg)</label><input id="bench_input" type="number" placeholder="Ej: 120" style="background:#0d1326;border:1px solid rgba(255,255,255,.1);color:#fff;border-radius:14px;width:100%;padding:12px 16px;font-family:inherit;margin-top:0"></div>
+          <button class="btn-sm" style="width:100%;margin-top:10px" onclick="submitBench()">📤 Enviar marca</button>
+        </div>
+        <div class="card glass">
+          <div class="section-title">💀 Deadlift League — Mayo 2025</div>
+          <div class="badge badge-purple" style="margin-bottom:16px">🥇 Premio: 2 semanas Premium</div>
+          <div id="league_dead"></div>
+          <div class="divider"></div>
+          <div class="field"><label>Registrar marca (kg)</label><input id="dead_input" type="number" placeholder="Ej: 200" style="background:#0d1326;border:1px solid rgba(255,255,255,.1);color:#fff;border-radius:14px;width:100%;padding:12px 16px;font-family:inherit;margin-top:0"></div>
+          <button class="btn-sm" style="width:100%;margin-top:10px" onclick="submitDead()">📤 Enviar marca</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ANALYTICS ══ -->
+    <div id="page_analytics" class="page">
+      <div class="page-header">
+        <h1>📈 Analíticas IA</h1>
+        <p>Seguimiento inteligente de tu rendimiento y evolución.</p>
+      </div>
+      <div class="grid-2" style="margin-bottom:24px">
+        <div class="card glass">
+          <div class="section-title">💪 Evolución de Fuerza</div>
+          <canvas id="strength_chart" height="220"></canvas>
+        </div>
+        <div class="card glass">
+          <div class="section-title">🔥 Calorías semanales</div>
+          <canvas id="cal_chart" height="220"></canvas>
+        </div>
+      </div>
+      <div class="card glass">
+        <div class="section-title">📊 Análisis IA Completo</div>
+        <div class="grid-4">
+          <div style="text-align:center;padding:16px">
+            <div style="font-size:2rem;margin-bottom:8px">🎯</div>
+            <div style="font-weight:700;color:#93c5fd;font-size:1.1rem" id="an_consist">78%</div>
+            <div style="color:var(--muted);font-size:.8rem;margin-top:4px">Consistencia</div>
+          </div>
+          <div style="text-align:center;padding:16px">
+            <div style="font-size:2rem;margin-bottom:8px">📈</div>
+            <div style="font-weight:700;color:#6ee7b7;font-size:1.1rem">+12%</div>
+            <div style="color:var(--muted);font-size:.8rem;margin-top:4px">Mejora mensual</div>
+          </div>
+          <div style="text-align:center;padding:16px">
+            <div style="font-size:2rem;margin-bottom:8px">⚡</div>
+            <div style="font-weight:700;color:#fde047;font-size:1.1rem" id="an_streak">1</div>
+            <div style="color:var(--muted);font-size:.8rem;margin-top:4px">Racha días</div>
+          </div>
+          <div style="text-align:center;padding:16px">
+            <div style="font-size:2rem;margin-bottom:8px">🥗</div>
+            <div style="font-weight:700;color:#fdba74;font-size:1.1rem" id="an_kcal">0</div>
+            <div style="color:var(--muted);font-size:.8rem;margin-top:4px">Kcal totales</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ REVIEWS ══ -->
+    <div id="page_reviews" class="page">
+      <div class="page-header">
+        <h1>⭐ Opiniones Beta</h1>
+        <p>Comparte tu experiencia con la comunidad ForgeAI.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card glass">
+          <div class="section-title">✍️ Escribir opinión</div>
+          <div class="field"><textarea id="review_input" rows="5" placeholder="Comparte tu experiencia con ForgeAI..." style="background:#0d1326;border:1px solid rgba(255,255,255,.1);color:#fff;border-radius:14px;width:100%;padding:14px;font-family:inherit;resize:vertical"></textarea></div>
+          <button class="btn-sm" style="width:100%;margin-top:10px" onclick="publishReview()">📢 Publicar opinión</button>
+          <div id="review_warning" class="warning hidden"></div>
+        </div>
+        <div class="card glass">
+          <div class="section-title">💬 Opiniones de la comunidad</div>
+          <div id="reviews_list">
+            <div class="card" style="border-radius:14px;margin-bottom:12px;padding:16px">
+              <div style="color:#fde047;margin-bottom:6px">⭐⭐⭐⭐⭐</div>
+              <p style="font-size:.9rem;line-height:1.6;color:var(--muted)">La IA adapta increíblemente bien las rutinas a mi equipamiento.</p>
+              <strong style="font-size:.82rem;color:#93c5fd">— Beta Tester #01</strong>
+            </div>
+            <div class="card" style="border-radius:14px;margin-bottom:12px;padding:16px">
+              <div style="color:#fde047;margin-bottom:6px">⭐⭐⭐⭐⭐</div>
+              <p style="font-size:.9rem;line-height:1.6;color:var(--muted)">El chat de progreso IA es como tener un coach real 24/7.</p>
+              <strong style="font-size:.82rem;color:#93c5fd">— Beta Tester #02</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// DATABASE
+// ═══════════════════════════════════════════════════════
+
+const DB = {
+  Pecho: {
+    Mancuernas: {
+      strict:   [{n:"Press banca mancuernas pesado",s:"5x5",r:"60s",tip:"Agarre neutro, bajar hasta pecho"},{n:"Press inclinado mancuernas",s:"4x8",r:"60s",tip:"Inclinación 30-45°"},{n:"Press declinado mancuernas",s:"4x10",r:"60s",tip:"Activa la parte inferior del pecho"},{n:"Fly mancuernas con pausa",s:"4x12",r:"45s",tip:"Pausa 2s en el punto más bajo"}],
+      moderate: [{n:"Press banca mancuernas",s:"4x10",r:"75s",tip:"Rango completo, controlado"},{n:"Aperturas mancuernas",s:"3x12",r:"75s",tip:"Codos ligeramente flexionados"},{n:"Press inclinado mancuernas",s:"3x10",r:"75s",tip:"Ángulo moderado"},{n:"Pullover mancuerna",s:"3x12",r:"75s",tip:"Expande la caja torácica"}],
+      beginner: [{n:"Press banca mancuernas ligero",s:"3x12",r:"90s",tip:"Movimiento lento y controlado"},{n:"Aperturas mancuernas suaves",s:"3x15",r:"90s",tip:"No lleves más allá del hombro"},{n:"Press neutro mancuernas",s:"3x12",r:"90s",tip:"Agarre paralelo, más seguro para el hombro"}]
+    },
+    Barras: {
+      strict:   [{n:"Press banca barra — Pausa",s:"5x5",r:"180s",tip:"Pausa 1-2s en el pecho, explosión"},{n:"Press inclinado barra",s:"4x6",r:"120s",tip:"Barra hasta la parte alta del pecho"},{n:"Press declinado barra",s:"4x8",r:"90s",tip:"Cabeza más baja que los pies"},{n:"Close grip bench press",s:"4x8",r:"90s",tip:"Activa tríceps y pectoral interno"}],
+      moderate: [{n:"Press banca barra",s:"4x10",r:"90s",tip:"Técnica limpia, codos a 75°"},{n:"Press inclinado barra",s:"3x10",r:"90s",tip:"Cuidado con el hombro"},{n:"Dominadas en barra ancha",s:"3x8",r:"90s",tip:"Si el gym lo permite"}],
+      beginner: [{n:"Press banca barra con poco peso",s:"3x10",r:"120s",tip:"Pide spotter si subes peso"},{n:"Press inclinado barra ligero",s:"3x10",r:"120s",tip:"Ángulo no mayor de 30°"}]
+    },
+    Kettlebells: {
+      strict:   [{n:"Press kettlebell doble",s:"5x5",r:"90s",tip:"Inestabilidad activa más fibras"},{n:"Floor press kettlebell doble",s:"4x8",r:"75s",tip:"Desde el suelo, rango parcial seguro"},{n:"Fly kettlebell",s:"4x10",r:"60s",tip:"Abre bien el pecho"}],
+      moderate: [{n:"Press kettlebell alterno",s:"4x10",r:"75s",tip:"Alterna brazos con control"},{n:"Floor press kettlebell",s:"3x12",r:"75s",tip:"Estabiliza hombro"}],
+      beginner: [{n:"Press kettlebell ligero",s:"3x12",r:"90s",tip:"Agarre cómodo, sin bloquear el codo"},{n:"Floor press kettlebell básico",s:"3x12",r:"90s",tip:"Seguro para principiantes"}]
+    },
+    TRX: {
+      strict:   [{n:"TRX push-up explosivo",s:"5x8",r:"60s",tip:"Aterriza suave, despegue potente"},{n:"TRX chest press inclinado",s:"4x12",r:"60s",tip:"Más inclinación = más pecho"},{n:"TRX fly",s:"4x12",r:"60s",tip:"Abre bien los brazos"}],
+      moderate: [{n:"TRX chest press",s:"4x12",r:"75s",tip:"Cuerpo recto como una tabla"},{n:"TRX push-up",s:"3x15",r:"75s",tip:"Excelente para el core también"}],
+      beginner: [{n:"TRX push-up asistido",s:"3x10",r:"90s",tip:"Cuanto más vertical, más fácil"},{n:"TRX chest press básico",s:"3x12",r:"90s",tip:"Empieza en ángulo alto"}]
+    },
+    Máquinas: {
+      strict:   [{n:"Pec deck — Drop set",s:"4x12+8+6",r:"90s",tip:"3 drops sin descanso"},{n:"Press pecho convergente",s:"4x10",r:"75s",tip:"Aprieta en el centro al finalizar"},{n:"Press horizontal máquina — Pausa",s:"5x8",r:"90s",tip:"Pausa 2s en el punto de máxima contracción"}],
+      moderate: [{n:"Press pecho máquina",s:"4x12",r:"75s",tip:"Rango completo"},{n:"Pec deck",s:"3x15",r:"75s",tip:"No lleves los codos detrás del hombro"},{n:"Press inclinado máquina",s:"3x12",r:"75s",tip:"Ajusta el asiento correctamente"}],
+      beginner: [{n:"Press pecho máquina guiado",s:"3x12",r:"90s",tip:"Ideal para aprender el movimiento"},{n:"Pec deck ligero",s:"3x15",r:"90s",tip:"Sensación muscular primero, peso después"}]
+    },
+    Poleas: {
+      strict:   [{n:"Cruce de poleas — Superset alto+bajo",s:"4x10+10",r:"60s",tip:"Sin descanso entre posiciones"},{n:"Press polea con cuerda",s:"4x12",r:"60s",tip:"Mantén el codo estable"},{n:"Fly polea alta pesada",s:"4x12",r:"60s",tip:"Agarra por encima de la cabeza"}],
+      moderate: [{n:"Cruce de poleas",s:"4x12",r:"75s",tip:"Lleva las manos al centro"},{n:"Fly polea alta",s:"3x15",r:"75s",tip:"Control en el excéntrico"},{n:"Fly polea baja",s:"3x15",r:"75s",tip:"Trabaja la parte superior del pecho"}],
+      beginner: [{n:"Cruce de poleas suave",s:"3x15",r:"90s",tip:"Poco peso, mucha amplitud"},{n:"Fly polea alta básico",s:"3x15",r:"90s",tip:"Aprende el arco correcto"}]
+    },
+    "Bandas elásticas": {
+      strict:   [{n:"Press banda explosivo",s:"5x15",r:"45s",tip:"Velocidad máxima en la subida"},{n:"Fly banda resistente",s:"4x15",r:"45s",tip:"Usa banda de alta resistencia"},{n:"Push-up con banda en la espalda",s:"4x12",r:"45s",tip:"La banda aumenta la resistencia al subir"}],
+      moderate: [{n:"Press banda moderado",s:"4x15",r:"60s",tip:"Mantén el core activado"},{n:"Fly banda",s:"3x15",r:"60s",tip:"Cruza las manos al frente"}],
+      beginner: [{n:"Press banda ligera",s:"3x15",r:"90s",tip:"Perfecto para aprender el patrón"},{n:"Fly banda básica",s:"3x15",r:"90s",tip:"Poco rango si duele el hombro"}]
+    },
+    "Peso corporal": {
+      strict:   [{n:"Flexiones explosivas (palmas despegan)",s:"5x10",r:"60s",tip:"Máxima potencia"},{n:"Pseudo planche push-up",s:"4x8",r:"75s",tip:"Manos a la cintura"},{n:"Flexiones arquero",s:"4x8/lado",r:"75s",tip:"Lateraliza el peso"}],
+      moderate: [{n:"Flexiones con pausa",s:"4x12",r:"75s",tip:"Pausa 2s en el pecho"},{n:"Flexiones diamante",s:"3x15",r:"75s",tip:"Codos cerca del cuerpo"},{n:"Dips en silla",s:"3x15",r:"75s",tip:"Baja bien para activar el pecto"}],
+      beginner: [{n:"Flexiones en rodillas",s:"3x10",r:"90s",tip:"Mejora la técnica antes de subir"},{n:"Flexiones normales",s:"3x10",r:"90s",tip:"Cuerpo recto, sin hundir las caderas"}]
+    }
+  },
+  Espalda: {
+    Mancuernas: {
+      strict:   [{n:"Remo unilateral mancuerna — Heavy",s:"5x6",r:"90s",tip:"Rodilla en banco, máximo rango"},{n:"Peso muerto mancuernas",s:"4x8",r:"90s",tip:"Espalda plana obligatoria"},{n:"Remo inclinado mancuernas doble",s:"4x10",r:"75s",tip:"Codos hacia arriba y atrás"}],
+      moderate: [{n:"Remo mancuerna",s:"4x12",r:"75s",tip:"Retrae la escápula en la cima"},{n:"Peso muerto mancuernas",s:"3x10",r:"90s",tip:"Controla la bajada"},{n:"Pullover mancuerna",s:"3x12",r:"75s",tip:"Activa dorsal y serrato"}],
+      beginner: [{n:"Remo mancuerna con apoyo",s:"3x12",r:"90s",tip:"Apoya la mano libre en un banco"},{n:"Encogimientos de hombros mancuernas",s:"3x15",r:"90s",tip:"Sube directo, sin rotar"}]
+    },
+    Barras: {
+      strict:   [{n:"Peso muerto convencional — Heavy",s:"5x3",r:"240s",tip:"El ejercicio rey de la fuerza"},{n:"Remo barra Pendlay",s:"4x6",r:"120s",tip:"Desde el suelo cada rep"},{n:"Rack pull",s:"4x5",r:"180s",tip:"Trabajo de trapecio y dorsal superior"}],
+      moderate: [{n:"Remo barra",s:"4x10",r:"90s",tip:"Torso a 45°, codos cerca"},{n:"Peso muerto rumano",s:"3x10",r:"90s",tip:"Siente el estiramiento isquiosural"},{n:"Dominadas lastradas",s:"3x8",r:"90s",tip:"Si hay barra en el gym"}],
+      beginner: [{n:"Peso muerto barra ligero",s:"3x10",r:"120s",tip:"La técnica antes que el peso"},{n:"Remo barra con poco peso",s:"3x12",r:"90s",tip:"Mantén la espalda neutra"}]
+    },
+    Kettlebells: {
+      strict:   [{n:"Remo kettlebell doble",s:"5x8",r:"75s",tip:"Doble kettlebell = más demanda"},{n:"Swing pesado",s:"5x15",r:"60s",tip:"Potencia de cadera, no brazos"},{n:"Peso muerto kettlebell",s:"4x8",r:"90s",tip:"Posición de la barra pero con campana"}],
+      moderate: [{n:"Remo kettlebell unilateral",s:"4x12",r:"75s",tip:"Activa el core también"},{n:"Swing kettlebell",s:"4x20",r:"60s",tip:"Ritmo constante"}],
+      beginner: [{n:"Peso muerto kettlebell",s:"3x10",r:"90s",tip:"Aprende la bisagra de cadera"},{n:"Remo kettlebell básico",s:"3x12",r:"90s",tip:"Poco peso, técnica limpia"}]
+    },
+    TRX: {
+      strict:   [{n:"TRX remo explosivo",s:"5x10",r:"60s",tip:"Jala con velocidad"},{n:"TRX facepull",s:"4x15",r:"60s",tip:"Manos a la frente, codos altos"},{n:"TRX remo unilateral",s:"4x10/lado",r:"60s",tip:"Demanda máxima de estabilidad"}],
+      moderate: [{n:"TRX row",s:"4x12",r:"75s",tip:"Cuerpo en tabla, codos atrás"},{n:"TRX facepull",s:"3x15",r:"75s",tip:"Para la salud del hombro posterior"}],
+      beginner: [{n:"TRX row inclinado",s:"3x10",r:"90s",tip:"Cuanto más vertical, más fácil"},{n:"TRX remo básico",s:"3x12",r:"90s",tip:"Aprende la retracción escapular"}]
+    },
+    Máquinas: {
+      strict:   [{n:"Jalón al pecho — Drop set",s:"4x8+6+4",r:"90s",tip:"Tres pesos consecutivos"},{n:"Remo horizontal máquina",s:"4x10",r:"75s",tip:"Apoya el pecho, jala con el codo"},{n:"High row máquina",s:"4x12",r:"75s",tip:"Alto en el rango activa trapecio"}],
+      moderate: [{n:"Jalón al pecho",s:"4x12",r:"75s",tip:"No lleves la barra al cuello"},{n:"Remo máquina",s:"3x12",r:"75s",tip:"Fullrange"},{n:"Pulldown máquina",s:"3x15",r:"60s",tip:"Para el dorsal inferior"}],
+      beginner: [{n:"Jalón asistido",s:"3x12",r:"90s",tip:"Si no puedes hacer dominadas aún"},{n:"Remo máquina sentado",s:"3x15",r:"90s",tip:"Espalda recta, no te impulses"}]
+    },
+    Poleas: {
+      strict:   [{n:"Pullover polea — Series pesadas",s:"4x10",r:"75s",tip:"Activa el dorsal en rango largo"},{n:"Remo polea estrecha agarre",s:"4x10",r:"75s",tip:"Tira hacia el abdomen"},{n:"Facepull polea con cuerda",s:"4x15",r:"60s",tip:"Fundamental para la salud escapular"}],
+      moderate: [{n:"Remo polea media",s:"4x12",r:"75s",tip:"Agarre neutro o prono"},{n:"Facepull polea",s:"3x15",r:"75s",tip:"Mantén los codos altos"},{n:"Pullover polea",s:"3x12",r:"75s",tip:"Brazos casi rectos"}],
+      beginner: [{n:"Remo polea baja",s:"3x15",r:"90s",tip:"Aprende a retraer la escápula"},{n:"Facepull suave",s:"3x15",r:"90s",tip:"Excelente para corrección postural"}]
+    },
+    "Bandas elásticas": {
+      strict:   [{n:"Remo banda de alta resistencia",s:"5x15",r:"60s",tip:"Bandas gruesas para mayor demanda"},{n:"Pulldown banda",s:"4x20",r:"45s",tip:"Velocidad en la bajada"},{n:"Facepull banda",s:"4x20",r:"45s",tip:"Alto volumen para hombro posterior"}],
+      moderate: [{n:"Remo banda",s:"4x15",r:"60s",tip:"Ancla a una puerta o poste"},{n:"Pulldown banda",s:"3x20",r:"60s",tip:"Simula el jalón a polea"}],
+      beginner: [{n:"Remo banda básico",s:"3x15",r:"90s",tip:"Perfecto para casa o viaje"},{n:"Facepull banda",s:"3x20",r:"90s",tip:"Muy seguro para el hombro"}]
+    },
+    "Peso corporal": {
+      strict:   [{n:"Dominadas lastradas",s:"5x5",r:"180s",tip:"Añade disco o chaleco de peso"},{n:"Pull-ups explosivas",s:"4x8",r:"120s",tip:"Lleva el pecho a la barra"},{n:"Australian pull-ups — Piernas elevadas",s:"4x12",r:"75s",tip:"Más difícil que en plano"}],
+      moderate: [{n:"Dominadas",s:"4x8",r:"120s",tip:"Agarre prono, ancho de hombros"},{n:"Australian pull-ups",s:"3x12",r:"90s",tip:"Si no puedes dominadas aún"},{n:"Superman",s:"3x15",r:"60s",tip:"Para la zona lumbar"}],
+      beginner: [{n:"Dominadas asistidas",s:"3x8",r:"90s",tip:"Usa banda para asistencia"},{n:"Remo invertido",s:"3x12",r:"90s",tip:"Usa una mesa baja"}]
+    }
+  },
+  Piernas: {
+    Mancuernas: {
+      strict:   [{n:"Bulgarian split squat — Heavy",s:"5x6/lado",r:"120s",tip:"El ejercicio más brutalmente efectivo"},{n:"Peso muerto rumano mancuernas",s:"4x8",r:"90s",tip:"Isquiosurales al límite"},{n:"Zancadas caminando con mancuernas",s:"4x12/lado",r:"75s",tip:"Pasos largos, rodilla al suelo"}],
+      moderate: [{n:"Sentadilla goblet mancuerna",s:"4x12",r:"75s",tip:"Talones en el suelo, pecho arriba"},{n:"Peso muerto rumano mancuernas",s:"3x12",r:"75s",tip:"Siente el estiramiento"},{n:"Split squat mancuernas",s:"3x10/lado",r:"75s",tip:"Equilibrio y fuerza"}],
+      beginner: [{n:"Sentadilla goblet ligera",s:"3x15",r:"90s",tip:"Excelente para aprender la sentadilla"},{n:"Zancada estática mancuernas",s:"3x10/lado",r:"90s",tip:"Sin movimiento de pies hasta dominar la técnica"}]
+    },
+    Barras: {
+      strict:   [{n:"Back squat pesado",s:"5x5",r:"300s",tip:"El rey de los ejercicios de pierna"},{n:"Peso muerto convencional",s:"4x5",r:"240s",tip:"Fuerza bruta"},{n:"Front squat",s:"4x6",r:"180s",tip:"Más cuádriceps, más movilidad"}],
+      moderate: [{n:"Back squat",s:"4x10",r:"120s",tip:"90° de flexión de rodilla mínimo"},{n:"Hip thrust barra",s:"4x12",r:"90s",tip:"Glúteos máxima activación"},{n:"Peso muerto rumano",s:"3x10",r:"90s",tip:"Rodillas ligeramente flexionadas"}],
+      beginner: [{n:"Sentadilla barra vacía",s:"3x12",r:"90s",tip:"Aprende la técnica sin peso"},{n:"Peso muerto barra ligero",s:"3x10",r:"120s",tip:"La técnica perfecta primero"},{n:"Hip thrust sin barra",s:"3x15",r:"60s",tip:"Puente de glúteos básico"}]
+    },
+    Kettlebells: {
+      strict:   [{n:"Goblet squat kettlebell pesado",s:"5x8",r:"90s",tip:"Kettlebell pesada debajo del mentón"},{n:"Swing americano",s:"5x15",r:"60s",tip:"Campana por encima de la cabeza"},{n:"Lunges kettlebell doble",s:"4x10/lado",r:"75s",tip:"Dos kettlebells = máxima inestabilidad"}],
+      moderate: [{n:"Goblet squat kettlebell",s:"4x12",r:"75s",tip:"El mejor ejercicio con campana"},{n:"Swing kettlebell",s:"4x20",r:"60s",tip:"Potencia de cadera"},{n:"Lunges kettlebell",s:"3x12/lado",r:"75s",tip:"Equilibrio y fuerza unilateral"}],
+      beginner: [{n:"Goblet squat ligero",s:"3x15",r:"90s",tip:"Perfecto para principiantes"},{n:"Swing básico",s:"3x15",r:"90s",tip:"Aprende la bisagra de cadera primero"}]
+    },
+    TRX: {
+      strict:   [{n:"TRX pistol squat",s:"4x8/lado",r:"90s",tip:"Ejercicio de fuerza unilateral extrema"},{n:"TRX squat jump",s:"4x15",r:"60s",tip:"Explosividad con asistencia"},{n:"TRX lunges inestables",s:"4x10/lado",r:"75s",tip:"Pie posterior en el TRX"}],
+      moderate: [{n:"TRX squat",s:"4x15",r:"75s",tip:"Excelente para aprender profundidad"},{n:"TRX lunges",s:"3x12/lado",r:"75s",tip:"Usa el TRX para equilibrio"}],
+      beginner: [{n:"TRX squat asistido",s:"3x15",r:"90s",tip:"El TRX ayuda al equilibrio"},{n:"TRX lunge básico",s:"3x10/lado",r:"90s",tip:"Da el paso con confianza"}]
+    },
+    Máquinas: {
+      strict:   [{n:"Prensa — Pausa en el fondo",s:"5x10",r:"90s",tip:"Pausa 3s en el punto de máxima flexión"},{n:"Hack squat",s:"4x10",r:"90s",tip:"Pies altos para isquiosurales"},{n:"Curl femoral — 1.5 reps",s:"4x12",r:"75s",tip:"Baja, sube a la mitad, baja, sube"}],
+      moderate: [{n:"Prensa de piernas",s:"4x15",r:"75s",tip:"No bloquees las rodillas"},{n:"Extensión cuádriceps",s:"3x15",r:"60s",tip:"Aprieta en la cima"},{n:"Curl femoral",s:"3x15",r:"60s",tip:"Rango completo"}],
+      beginner: [{n:"Prensa piernas ajustada",s:"3x15",r:"90s",tip:"Ajusta el respaldo antes"},{n:"Extensión de cuádriceps suave",s:"3x15",r:"90s",tip:"Buen ejercicio de aislamiento inicial"}]
+    },
+    Poleas: {
+      strict:   [{n:"Pull-through polea pesado",s:"5x12",r:"75s",tip:"Bisagra de cadera potente"},{n:"Kickback polea — Series pesadas",s:"4x15/lado",r:"60s",tip:"Glúteos al tope"},{n:"Aducción polea — Series pesadas",s:"4x15/lado",r:"60s",tip:"Activa el interior del muslo"}],
+      moderate: [{n:"Pull-through polea",s:"4x15",r:"75s",tip:"Excelente para glúteos e isquios"},{n:"Kickback polea",s:"3x15/lado",r:"60s",tip:"Movimiento controlado"}],
+      beginner: [{n:"Pull-through polea básico",s:"3x15",r:"90s",tip:"Aprende a activar los glúteos"},{n:"Aducción polea suave",s:"3x15/lado",r:"90s",tip:"Para el interior del muslo"}]
+    },
+    "Bandas elásticas": {
+      strict:   [{n:"Sentadilla con banda de resistencia alta",s:"5x20",r:"60s",tip:"Banda en las rodillas hacia afuera"},{n:"Monster walks",s:"4x20/lado",r:"45s",tip:"Pasos laterales con tensión constante"},{n:"Hip thrust con banda",s:"5x20",r:"60s",tip:"Banda en las caderas, empuje potente"}],
+      moderate: [{n:"Sentadilla banda",s:"4x20",r:"60s",tip:"Activa glúteos medios"},{n:"Monster walks",s:"3x15/lado",r:"60s",tip:"Mantén la tensión siempre"},{n:"Hip thrust banda",s:"4x20",r:"60s",tip:"El mejor ejercicio de glúteos con banda"}],
+      beginner: [{n:"Sentadilla banda básica",s:"3x15",r:"90s",tip:"Perfecto para casa"},{n:"Puente glúteo con banda",s:"3x20",r:"90s",tip:"Activación gluteal básica"}]
+    },
+    "Peso corporal": {
+      strict:   [{n:"Pistol squat lastrado",s:"4x8/lado",r:"120s",tip:"Añade mochila con peso"},{n:"Jump squat",s:"5x15",r:"60s",tip:"Máxima explosividad"},{n:"Nordic hamstring curl",s:"4x8",r:"120s",tip:"El ejercicio más difícil de isquios sin máquina"}],
+      moderate: [{n:"Sentadillas",s:"4x20",r:"75s",tip:"Profundidad completa"},{n:"Jump squat",s:"3x15",r:"75s",tip:"Explosividad sin pesas"},{n:"Puente de glúteos unilateral",s:"3x15/lado",r:"75s",tip:"Dificulta la versión normal"}],
+      beginner: [{n:"Sentadillas básicas",s:"3x15",r:"90s",tip:"Profundidad: muslos paralelos al suelo"},{n:"Zancadas sin peso",s:"3x10/lado",r:"90s",tip:"Rodilla trasera casi toca el suelo"}]
+    }
+  },
+  Brazos: {
+    Mancuernas: {
+      strict:   [{n:"Curl bíceps mancuernas — Supinación",s:"4x8",r:"75s",tip:"Rota la muñeca al subir"},{n:"Press francés mancuernas",s:"4x10",r:"75s",tip:"Codos juntos, baja detrás de la cabeza"},{n:"Curl martillo pesado",s:"4x10",r:"75s",tip:"Activa braquial y braquiorradial"},{n:"Extensión tríceps sobre la cabeza",s:"4x12",r:"60s",tip:"El tríceps en rango largo"}],
+      moderate: [{n:"Curl bíceps alterno",s:"4x12",r:"75s",tip:"No balancees el torso"},{n:"Press francés mancuernas",s:"3x12",r:"75s",tip:"Codos quietos"},{n:"Curl concentrado",s:"3x15",r:"60s",tip:"Máximo pico de bíceps"},{n:"Extensión unilateral tríceps",s:"3x15",r:"60s",tip:"Codo a la oreja"}],
+      beginner: [{n:"Curl bíceps ligero",s:"3x15",r:"90s",tip:"Aprende el movimiento sin inercia"},{n:"Kickback tríceps mancuerna",s:"3x15",r:"90s",tip:"Codo al nivel de la espalda"},{n:"Curl martillo básico",s:"3x12",r:"90s",tip:"Agarre neutro, fácil para los tendones"}]
+    },
+    Barras: {
+      strict:   [{n:"Curl barra pesado (EZ o recta)",s:"4x8",r:"90s",tip:"Peso máximo con técnica"},{n:"Skull crushers barra EZ",s:"4x10",r:"75s",tip:"Baja detrás de la cabeza, no a la frente"},{n:"Curl Z superset tríceps",s:"4x10+10",r:"60s",tip:"Sin descanso entre ambos ejercicios"}],
+      moderate: [{n:"Curl barra EZ",s:"4x12",r:"75s",tip:"Agarre semiprono más cómodo"},{n:"Skull crushers barra",s:"3x12",r:"75s",tip:"Codos quietos, solo mueve el antebrazo"},{n:"Curl predicador barra",s:"3x12",r:"75s",tip:"Elimina la inercia"}],
+      beginner: [{n:"Curl barra ligera",s:"3x12",r:"90s",tip:"Técnica antes que peso"},{n:"Extensión tríceps barra de pie",s:"3x15",r:"90s",tip:"Agarre estrecho, codos quietos"}]
+    },
+    Kettlebells: {
+      strict:   [{n:"Curl kettlebell pesado",s:"4x10",r:"75s",tip:"La forma del asa activa el antebrazo"},{n:"Press kettlebell (tríceps)",s:"4x8",r:"75s",tip:"Estabilización extra por el centro de masa"}],
+      moderate: [{n:"Curl kettlebell",s:"4x12",r:"75s",tip:"Control del movimiento"},{n:"Extensión tríceps kettlebell",s:"3x15",r:"75s",tip:"Agarra el fondo del asa"}],
+      beginner: [{n:"Curl kettlebell ligero",s:"3x15",r:"90s",tip:"Perfecto para principiantes"},{n:"Press tríceps kettlebell",s:"3x15",r:"90s",tip:"Movimiento estable"}]
+    },
+    TRX: {
+      strict:   [{n:"TRX curl — Pies elevados",s:"4x10",r:"75s",tip:"Más difícil que en plano"},{n:"TRX skull crushers — Piernas elevadas",s:"4x10",r:"75s",tip:"Máxima tensión en el tríceps"}],
+      moderate: [{n:"TRX curl bíceps",s:"4x12",r:"75s",tip:"Cuanto más inclinado, más difícil"},{n:"TRX tríceps extensión",s:"3x15",r:"75s",tip:"Cara al suelo, baja la cabeza"}],
+      beginner: [{n:"TRX curl básico",s:"3x12",r:"90s",tip:"Pies más cerca de anclaje = más fácil"},{n:"TRX tríceps básico",s:"3x12",r:"90s",tip:"Ángulo más vertical para comenzar"}]
+    },
+    Máquinas: {
+      strict:   [{n:"Curl predicador máquina — Drop set",s:"4x10+8+6",r:"75s",tip:"Aísla el bíceps completamente"},{n:"Pushdown cuerda — Series pesadas",s:"4x12",r:"60s",tip:"Separa la cuerda al bajar"},{n:"Curl predicador + extensión superset",s:"4x12+12",r:"60s",tip:"Bíceps y tríceps consecutivos"}],
+      moderate: [{n:"Curl máquina",s:"4x12",r:"75s",tip:"Fullrange"},{n:"Tríceps en polea máquina",s:"3x15",r:"60s",tip:"Codo pegado al cuerpo"},{n:"Curl predicador máquina",s:"3x12",r:"75s",tip:"Sin inercia posible"}],
+      beginner: [{n:"Curl máquina básico",s:"3x15",r:"90s",tip:"Ideal para aislar"},{n:"Extensión tríceps máquina",s:"3x15",r:"90s",tip:"Muy seguro y efectivo"}]
+    },
+    Poleas: {
+      strict:   [{n:"Curl polea baja — Concentración",s:"4x12",r:"60s",tip:"Un brazo, máxima contracción"},{n:"Pushdown cuerda pesado",s:"4x12",r:"60s",tip:"Tríceps lateral activo"},{n:"Curl inverso polea — Series pesadas",s:"4x10",r:"60s",tip:"Trabaja braquial y extensores de muñeca"}],
+      moderate: [{n:"Curl polea baja",s:"4x15",r:"60s",tip:"Tensión constante"},{n:"Pushdown polea cuerda",s:"4x15",r:"60s",tip:"La más efectiva para el tríceps"},{n:"Curl inverso polea",s:"3x15",r:"60s",tip:"Trabaja el antebrazo también"}],
+      beginner: [{n:"Curl polea suave",s:"3x15",r:"90s",tip:"Tensión en todo el rango"},{n:"Pushdown polea básico",s:"3x15",r:"90s",tip:"Aprende a aislar el tríceps"}]
+    },
+    "Bandas elásticas": {
+      strict:   [{n:"Curl banda de alta resistencia",s:"5x20",r:"45s",tip:"Sin pausa en la parte baja"},{n:"Extensión tríceps banda resistente",s:"5x20",r:"45s",tip:"Ancla en lo alto, empuja hacia abajo"},{n:"Curl inverso banda",s:"4x20",r:"45s",tip:"Trabaja antebrazo y bíceps braquial"}],
+      moderate: [{n:"Curl banda",s:"4x20",r:"60s",tip:"Ancla bajo los pies"},{n:"Tríceps extensión banda",s:"4x20",r:"60s",tip:"Desde atrás de la cabeza"},{n:"Curl martillo banda",s:"3x20",r:"60s",tip:"Agarre neutro con banda"}],
+      beginner: [{n:"Curl banda básico",s:"3x15",r:"90s",tip:"Perfecto para casa"},{n:"Tríceps banda básico",s:"3x15",r:"90s",tip:"Ancla en una puerta"}]
+    },
+    "Peso corporal": {
+      strict:   [{n:"Dominadas supinas — Weighted",s:"4x8",r:"120s",tip:"Agarre supino = máximo bíceps"},{n:"Dips — Pecho erguido para tríceps",s:"4x12",r:"90s",tip:"Torso recto, codos atrás"},{n:"Diamond push-up explosivo",s:"4x12",r:"75s",tip:"Máxima potencia de tríceps"}],
+      moderate: [{n:"Dominadas supinas",s:"4x10",r:"90s",tip:"El mejor ejercicio de bíceps bodyweight"},{n:"Dips en paralelas",s:"3x12",r:"75s",tip:"Tríceps puro con torso recto"},{n:"Diamond push-up",s:"3x15",r:"60s",tip:"Codos juntos = más tríceps"}],
+      beginner: [{n:"Dominadas supinas asistidas",s:"3x8",r:"90s",tip:"Con banda para asistencia"},{n:"Dips en silla",s:"3x12",r:"90s",tip:"Muy seguro para empezar"}]
+    }
+  },
+  Hombros: {
+    Mancuernas: {
+      strict:   [{n:"Press hombro pesado mancuernas",s:"5x6",r:"120s",tip:"Posición Arnold o neutro"},{n:"Elevaciones laterales — 3/4 rep",s:"4x15",r:"60s",tip:"Para en ¾ del recorrido, no bloquear"},{n:"Elevaciones frontales alternadas",s:"4x12",r:"60s",tip:"Activa el deltoides anterior"},{n:"Pájaro mancuernas (posterior)",s:"4x15",r:"60s",tip:"El más olvidado y el más importante"}],
+      moderate: [{n:"Press hombros mancuernas",s:"4x12",r:"75s",tip:"Codos a 90° al inicio"},{n:"Elevaciones laterales",s:"3x15",r:"60s",tip:"Ligeramente inclinado hacia delante"},{n:"Pájaro mancuernas",s:"3x15",r:"60s",tip:"Para el deltoides posterior"}],
+      beginner: [{n:"Press hombros ligero",s:"3x15",r:"90s",tip:"Aprende el patrón de empuje"},{n:"Elevaciones laterales muy ligeras",s:"3x15",r:"90s",tip:"El dolor de hombro aparece con exceso de peso"}]
+    },
+    Barras: {
+      strict:   [{n:"Press militar sentado — Heavy",s:"5x5",r:"180s",tip:"El gran constructor de deltoides"},{n:"Push press barra",s:"4x8",r:"120s",tip:"Usa las piernas para impulsar"},{n:"Upright row barra",s:"4x10",r:"75s",tip:"Codos altos, tira hacia la barbilla"}],
+      moderate: [{n:"Press militar barra",s:"4x10",r:"90s",tip:"De pie o sentado"},{n:"Upright row",s:"3x12",r:"75s",tip:"Agarre ligeramente más estrecho que hombros"}],
+      beginner: [{n:"Press militar barra vacía",s:"3x12",r:"90s",tip:"El movimiento de hombro más natural"},{n:"Upright row ligero",s:"3x12",r:"90s",tip:"Cuida el hombro, codos no muy altos"}]
+    },
+    Kettlebells: {
+      strict:   [{n:"Press kettlebell doble",s:"5x5",r:"120s",tip:"Requiere máxima estabilización"},{n:"Press kettlebell una mano — Pesado",s:"4x6/lado",r:"90s",tip:"Inestabilidad máxima"},{n:"Halos con kettlebell pesada",s:"4x10/dir",r:"60s",tip:"Rodea la cabeza lento y controlado"}],
+      moderate: [{n:"Press kettlebell",s:"4x10",r:"75s",tip:"Muñeca neutra al subir"},{n:"Halos kettlebell",s:"3x10/dirección",r:"60s",tip:"Excelente movilidad y hombro"}],
+      beginner: [{n:"Press kettlebell ligero",s:"3x12",r:"90s",tip:"Aprende la estabilización del hombro"},{n:"Halos básicos",s:"3x8/dirección",r:"90s",tip:"Para la movilidad}"}]
+    },
+    TRX: {
+      strict:   [{n:"TRX Y-fly pesado",s:"4x15",r:"60s",tip:"Pies más cerca = más difícil"},{n:"TRX T-fly",s:"4x15",r:"60s",tip:"Brazos paralelos al suelo"},{n:"TRX W-fly",s:"4x12",r:"60s",tip:"Trabaja el deltoides posterior y rotadores"}],
+      moderate: [{n:"TRX Y-fly",s:"4x15",r:"75s",tip:"Para el posterior del hombro"},{n:"TRX press de hombros",s:"3x15",r:"75s",tip:"Invierte el cuerpo suavemente"}],
+      beginner: [{n:"TRX Y-fly básico",s:"3x15",r:"90s",tip:"Imprescindible para la salud del hombro"},{n:"TRX facepull",s:"3x15",r:"90s",tip:"Manos a la frente, codos altos"}]
+    },
+    Máquinas: {
+      strict:   [{n:"Press hombros máquina — Drop set",s:"4x10+8+6",r:"90s",tip:"Tres drops sin pausa"},{n:"Elevaciones laterales máquina",s:"4x15",r:"60s",tip:"Tensión constante desde abajo"},{n:"Pec deck invertido (posterior)",s:"4x15",r:"60s",tip:"Sienta al revés en la pec deck"}],
+      moderate: [{n:"Press hombros máquina",s:"4x12",r:"75s",tip:"Muy cómodo y seguro"},{n:"Elevaciones laterales máquina",s:"3x15",r:"60s",tip:"El mejor ejercicio de aislamiento de deltoides"},{n:"Pec deck invertido",s:"3x15",r:"60s",tip:"Para el posterior, el más olvidado"}],
+      beginner: [{n:"Press hombros máquina guiado",s:"3x15",r:"90s",tip:"La máquina guía la trayectoria"},{n:"Elevaciones máquina ligeras",s:"3x15",r:"90s",tip:"No subas los hombros al elevar"}]
+    },
+    Poleas: {
+      strict:   [{n:"Elevaciones laterales polea — 21s",s:"4 rondas",r:"75s",tip:"7 arriba, 7 abajo, 7 completas"},{n:"Facepull polea con cuerda — Pesado",s:"4x15",r:"60s",tip:"Manos a las orejas al tirar"},{n:"Upright row polea",s:"4x12",r:"60s",tip:"Control máximo del movimiento"}],
+      moderate: [{n:"Elevaciones laterales polea",s:"4x15",r:"60s",tip:"Tensión desde abajo, mejor que mancuernas"},{n:"Facepull polea",s:"4x15",r:"60s",tip:"Imprescindible en cualquier rutina"},{n:"Press hombros polea",s:"3x12",r:"75s",tip:"Desde ambas poleas bajas"}],
+      beginner: [{n:"Elevaciones laterales polea suave",s:"3x15",r:"90s",tip:"Aprende el movimiento con tensión constante"},{n:"Facepull polea básico",s:"3x15",r:"90s",tip:"Fundamental para la salud del hombro"}]
+    },
+    "Bandas elásticas": {
+      strict:   [{n:"Press hombros banda resistente",s:"5x15",r:"45s",tip:"Ancla bajo los pies, empuja arriba"},{n:"Elevaciones laterales banda alta resistencia",s:"4x20",r:"45s",tip:"Máximo volumen para deltoides medios"},{n:"Facepull banda gruesa",s:"4x20",r:"45s",tip:"Ancla en lo alto"}],
+      moderate: [{n:"Press hombros banda",s:"4x15",r:"60s",tip:"Resistencia que aumenta en la subida"},{n:"Elevaciones laterales banda",s:"4x20",r:"60s",tip:"Pisa la banda, eleva los brazos"},{n:"Facepull banda",s:"3x20",r:"60s",tip:"Muy útil para recuperación y fuerza"}],
+      beginner: [{n:"Press hombros banda básico",s:"3x15",r:"90s",tip:"Perfecto para empezar"},{n:"Elevaciones laterales banda suave",s:"3x20",r:"90s",tip:"Fácil y efectivo"}]
+    },
+    "Peso corporal": {
+      strict:   [{n:"Pike push-up — Pies elevados",s:"4x10",r:"75s",tip:"Más vertical = más hombro"},{n:"Handstand push-up (contra pared)",s:"4x8",r:"120s",tip:"El press militar del peso corporal"},{n:"Shoulder tap en plancha",s:"4x20/lado",r:"60s",tip:"Estabilización total del hombro"}],
+      moderate: [{n:"Pike push-up",s:"4x12",r:"75s",tip:"Caderas en alto, cabeza baja"},{n:"Handstand negativo",s:"3x5",r:"90s",tip:"Solo la bajada contra la pared"},{n:"Shoulder tap plancha",s:"3x15/lado",r:"60s",tip:"Para el hombro y core"}],
+      beginner: [{n:"Pike push-up básico",s:"3x10",r:"90s",tip:"El mejor ejercicio de hombro sin pesas"},{n:"Flexiones inclinadas",s:"3x12",r:"90s",tip:"Manos en una superficie elevada = más hombro"}]
+    }
+  },
+  Core: {
+    Mancuernas: {
+      strict:   [{n:"Turkish get-up mancuerna pesada",s:"4x5/lado",r:"120s",tip:"El ejercicio de core más completo"},{n:"Woodchop mancuerna — Pesado",s:"4x10/lado",r:"75s",tip:"Rotación explosiva"},{n:"Farmer's carry mancuernas pesadas",s:"4x40m",r:"90s",tip:"Core isométrico al máximo"}],
+      moderate: [{n:"Russian twist mancuerna",s:"4x20",r:"60s",tip:"Gira el torso, no los brazos"},{n:"Woodchop mancuerna",s:"3x12/lado",r:"60s",tip:"Desde alto a bajo"},{n:"Side bend mancuerna",s:"3x15/lado",r:"60s",tip:"Oblicuos laterales"}],
+      beginner: [{n:"Russian twist sin peso",s:"3x20",r:"90s",tip:"Pies en el suelo para empezar"},{n:"Side bend mancuerna suave",s:"3x15/lado",r:"90s",tip:"No demasiado peso"}]
+    },
+    Barras: {
+      strict:   [{n:"Ab wheel / Rollout barra",s:"4x10",r:"90s",tip:"El ejercicio de core más difícil"},{n:"Landmine twist",s:"4x12/lado",r:"75s",tip:"Potente para los oblicuos"},{n:"Dragon flag",s:"4x8",r:"90s",tip:"El ejercicio favorito de Bruce Lee"}],
+      moderate: [{n:"Rollout barra",s:"4x8",r:"90s",tip:"No toques el suelo con el abdomen"},{n:"Landmine twist",s:"3x10/lado",r:"75s",tip:"Controla la rotación"}],
+      beginner: [{n:"Rollout barra en rodillas",s:"3x10",r:"90s",tip:"Versión más accesible del rollout"},{n:"Plancha frontal",s:"3x30s",r:"90s",tip:"La base de todo el trabajo de core"}]
+    },
+    Kettlebells: {
+      strict:   [{n:"Turkish get-up kettlebell pesada",s:"4x5/lado",r:"120s",tip:"El ejercicio total por excelencia"},{n:"Windmill kettlebell pesado",s:"4x8/lado",r:"90s",tip:"Flexibilidad y fuerza del core lateral"},{n:"Swing kettlebell — Core isométrico",s:"5x20",r:"60s",tip:"Aprieta el core en cada rep"}],
+      moderate: [{n:"Turkish get-up",s:"3x5/lado",r:"90s",tip:"Aprende el movimiento despacio"},{n:"Windmill kettlebell",s:"3x10/lado",r:"75s",tip:"Mira siempre la campana"}],
+      beginner: [{n:"Turkish get-up sin peso",s:"3x5/lado",r:"90s",tip:"Aprende el patrón sin carga"},{n:"Dead bug con kettlebell",s:"3x10/lado",r:"90s",tip:"Estabiliza la columna"}]
+    },
+    TRX: {
+      strict:   [{n:"TRX pike a fallo",s:"4x15",r:"75s",tip:"Lleva las caderas al techo"},{n:"TRX crunch rotacional",s:"4x15",r:"60s",tip:"Gira en la cima del crunch"},{n:"TRX body saw",s:"4x12",r:"75s",tip:"Plancha dinámica adelante-atrás"}],
+      moderate: [{n:"TRX pike",s:"4x12",r:"75s",tip:"Excelente para el core anterior"},{n:"TRX plank rotacional",s:"3x10/lado",r:"75s",tip:"Rotación controlada en plancha"},{n:"TRX crunch",s:"3x15",r:"60s",tip:"Pies en el TRX, crunch desde el suelo"}],
+      beginner: [{n:"TRX plank básico",s:"3x30s",r:"90s",tip:"Mantén el cuerpo recto"},{n:"TRX crunch básico",s:"3x12",r:"90s",tip:"Solo lleva rodillas al pecho"}]
+    },
+    Máquinas: {
+      strict:   [{n:"Cable crunch pesado",s:"5x15",r:"60s",tip:"Contrae el abdomen, no jales con los brazos"},{n:"Rotación en cable — Pesado",s:"4x15/lado",r:"60s",tip:"Oblicuos al máximo"},{n:"Pallof press isométrico",s:"4x30s/lado",r:"60s",tip:"Resiste la rotación, no la hagas"}],
+      moderate: [{n:"Cable crunch",s:"4x15",r:"60s",tip:"El mejor ejercicio de crunch con resistencia"},{n:"Rotación en cable",s:"3x15/lado",r:"60s",tip:"Para los oblicuos"},{n:"Pallof press",s:"3x12/lado",r:"60s",tip:"Anti-rotación"}],
+      beginner: [{n:"Cable crunch suave",s:"3x15",r:"90s",tip:"Poco peso para aprender la contracción"},{n:"Rotación cable básica",s:"3x12/lado",r:"90s",tip:"Activa los oblicuos de forma segura"}]
+    },
+    Poleas: {
+      strict:   [{n:"Pallof press — Superset horizontal+vertical",s:"4x12+12",r:"60s",tip:"Sin descanso entre posiciones"},{n:"Cable crunch de pie pesado",s:"4x15",r:"60s",tip:"Encoge el abdomen hacia las rodillas"},{n:"Rotación polea — Explosiva",s:"4x15/lado",r:"60s",tip:"Velocidad máxima en el movimiento"}],
+      moderate: [{n:"Pallof press polea",s:"4x12/lado",r:"60s",tip:"La antirotación más efectiva"},{n:"Cable crunch",s:"4x15",r:"60s",tip:"Hinge en la cadera, no el cuello"},{n:"Rotación polea",s:"3x15/lado",r:"60s",tip:"Control total del movimiento"}],
+      beginner: [{n:"Pallof press básico",s:"3x12/lado",r:"90s",tip:"Aprende la estabilización del core"},{n:"Cable crunch básico",s:"3x15",r:"90s",tip:"Tensión constante desde la polea"}]
+    },
+    "Bandas elásticas": {
+      strict:   [{n:"Pallof press banda resistente",s:"5x15/lado",r:"60s",tip:"Ancla a una puerta"},{n:"Crunch con banda",s:"5x20",r:"45s",tip:"Alta resistencia = alta intensidad"},{n:"Russian twist con banda",s:"4x20",r:"45s",tip:"Ancla la banda enfrente"}],
+      moderate: [{n:"Pallof press banda",s:"4x15/lado",r:"60s",tip:"Perfecto para casa"},{n:"Crunch con banda",s:"4x20",r:"60s",tip:"Tensión en todo el rango"},{n:"Plank con banda en cintura",s:"3x30s",r:"60s",tip:"Resiste el jale lateral"}],
+      beginner: [{n:"Crunch banda básico",s:"3x15",r:"90s",tip:"Aprende la contracción abdominal"},{n:"Plancha estática con banda",s:"3x20s",r:"90s",tip:"La inestabilidad activa más el core"}]
+    },
+    "Peso corporal": {
+      strict:   [{n:"Dragon flag",s:"4x8",r:"90s",tip:"Plancha dinámica vertical: extremadamente difícil"},{n:"L-sit en el suelo",s:"4x20s",r:"60s",tip:"Piernas rectas, caderas fuera del suelo"},{n:"Hollow body hold",s:"4x30s",r:"60s",tip:"La base de la gimnasia"},{n:"Ab wheel rollout",s:"4x10",r:"75s",tip:"Con el carrito o desde las rodillas"}],
+      moderate: [{n:"Plancha",s:"4x45s",r:"60s",tip:"Cuerpo recto, no hundir las caderas"},{n:"Crunch con piernas elevadas",s:"3x20",r:"60s",tip:"Piernas en 90°, eleva hombros"},{n:"Leg raises",s:"3x15",r:"60s",tip:"Sube las piernas rectas"},{n:"Mountain climbers",s:"3x30",r:"60s",tip:"Velocidad constante, core estable"}],
+      beginner: [{n:"Plancha en rodillas",s:"3x30s",r:"90s",tip:"Aprende la posición"},{n:"Crunch básico",s:"3x20",r:"90s",tip:"Chin a techo, no al pecho"},{n:"Rodillas al pecho tumbado",s:"3x20",r:"90s",tip:"Activa el abdomen inferior"}]
+    }
+  },
+  "Full Body": {
+    Mancuernas: {
+      strict:   [{n:"Thruster mancuernas",s:"5x8",r:"90s",tip:"Sentadilla + press overhead = brutal"},{n:"Remo + curl mancuernas",s:"4x10",r:"75s",tip:"Encadenado sin descanso"},{n:"Peso muerto + encogimiento",s:"4x10",r:"75s",tip:"Trabaja cadena posterior y trapecios"},{n:"Lunge + press mancuernas",s:"4x10/lado",r:"75s",tip:"Integra todo el cuerpo"}],
+      moderate: [{n:"Thruster mancuernas moderado",s:"4x10",r:"90s",tip:"El mejor ejercicio funcional"},{n:"Swing + press mancuernas",s:"3x12",r:"90s",tip:"Cadena posterior y hombros"},{n:"Deadlift + fila mancuernas",s:"3x12",r:"90s",tip:"Espalda completa"}],
+      beginner: [{n:"Sentadilla + press mancuernas ligero",s:"3x15",r:"90s",tip:"Aprende a encadenar movimientos"},{n:"Zancada + curl mancuernas",s:"3x12/lado",r:"90s",tip:"Piernas + bíceps juntos"}]
+    },
+    Barras: {
+      strict:   [{n:"Clean and press barra",s:"5x5",r:"180s",tip:"Olímpico básico: el más completo"},{n:"Thruster barra",s:"4x8",r:"120s",tip:"Sentadilla frontal + press"},{n:"Deadlift + row barra",s:"4x8",r:"120s",tip:"Sin soltar la barra entre ejercicios"}],
+      moderate: [{n:"Clean and press básico",s:"4x8",r:"120s",tip:"Si sabes la técnica olímpica"},{n:"Thruster barra moderado",s:"3x10",r:"90s",tip:"Peso manejable para el conjunto"}],
+      beginner: [{n:"Sentadilla + press barra vacía",s:"3x12",r:"90s",tip:"Aprende los patrones de movimiento"},{n:"Peso muerto barra + remo",s:"3x10",r:"120s",tip:"Cadena posterior completa"}]
+    },
+    Kettlebells: {
+      strict:   [{n:"Complex kettlebell: Swing+Clean+Press+Squat",s:"5x5",r:"120s",tip:"Sin soltar la campana"},{n:"Snatch kettlebell",s:"4x10/lado",r:"90s",tip:"El ejercicio completo por excelencia"},{n:"Clean & press + squat",s:"4x8",r:"90s",tip:"Máxima demanda cardio y de fuerza"}],
+      moderate: [{n:"Kettlebell complex",s:"4x8",r:"90s",tip:"Combina 3-4 movimientos seguidos"},{n:"Swing + press kettlebell",s:"3x10",r:"90s",tip:"Potencia + fuerza de empuje"}],
+      beginner: [{n:"Swing + press ligero",s:"3x10",r:"90s",tip:"Aprende los dos movimientos primero"},{n:"Goblet squat + press",s:"3x12",r:"90s",tip:"Full body sencillo y efectivo"}]
+    },
+    TRX: {
+      strict:   [{n:"TRX burpee + pull-up",s:"5x10",r:"60s",tip:"Condicionamiento máximo"},{n:"TRX squat + row",s:"4x15",r:"60s",tip:"Piernas + espalda sin pausa"},{n:"TRX push + pull superset",s:"4x12+12",r:"60s",tip:"Pecho y espalda alternados"}],
+      moderate: [{n:"TRX squat + row",s:"4x15",r:"75s",tip:"El mejor par de ejercicios en TRX"},{n:"TRX push-up + facepull",s:"3x12+15",r:"75s",tip:"Empuje + jalón encadenados"}],
+      beginner: [{n:"TRX squat + row básico",s:"3x12",r:"90s",tip:"Aprende los dos patrones"},{n:"TRX push-up básico + Y-fly",s:"3x10+15",r:"90s",tip:"Pecho y posterior de hombro"}]
+    },
+    Máquinas: {
+      strict:   [{n:"Circuit máquinas intenso (6 ejercicios)",s:"4 rondas",r:"30s entre máquinas",tip:"Sin descanso entre ejercicios"},{n:"Functional trainer — Complex",s:"4x10/lado",r:"75s",tip:"Mueve el cable en todos los planos"},{n:"Prensa + jalón + remo circuit",s:"4 rondas",r:"45s",tip:"Tren inferior + superior encadenado"}],
+      moderate: [{n:"Circuit máquinas (4 ejercicios)",s:"3 rondas",r:"45s entre estaciones",tip:"Intensidad moderada-alta"},{n:"Functional trainer moderado",s:"3x12/lado",r:"75s",tip:"Movimientos multiplanares"}],
+      beginner: [{n:"Circuit máquinas básico (3 ejercicios)",s:"3 rondas",r:"75s entre estaciones",tip:"Aprende las máquinas del gym"},{n:"Prensa + jalón + remo",s:"3 rondas/12 reps",r:"90s",tip:"Los 3 movimientos fundamentales"}]
+    },
+    Poleas: {
+      strict:   [{n:"Polea complex — 6 movimientos",s:"4 rondas",r:"60s",tip:"Sin soltar la polea entre ejercicios"},{n:"Functional cable circuit — Pesado",s:"4x10/lado",r:"75s",tip:"Multiplanar y pesado"},{n:"Remo + curl + jalón — Cadena posterior",s:"4x10 c/u",r:"60s",tip:"Espalda y bíceps completos"}],
+      moderate: [{n:"Polea circuit (4 movimientos)",s:"3 rondas",r:"60s",tip:"Varía los ángulos"},{n:"Functional cable complex",s:"3x12/lado",r:"75s",tip:"Cubre todos los planos de movimiento"}],
+      beginner: [{n:"Circuit polea básico (3 movimientos)",s:"3 rondas/15 reps",r:"90s",tip:"Aprende la versatilidad de las poleas"},{n:"Remo + jalón + cruce",s:"3 rondas/12 reps",r:"90s",tip:"Espalda y pecho con poleas"}]
+    },
+    "Bandas elásticas": {
+      strict:   [{n:"Complex bandas: Squat+Row+Press+Curl",s:"5x10 c/u",r:"60s",tip:"Sin soltar la banda"},{n:"Full body circuit bandas — Resistente",s:"4 rondas",r:"45s",tip:"Máxima intensidad con banda"},{n:"Thruster con bandas",s:"4x15",r:"60s",tip:"Ancla bajo los pies, press overhead"}],
+      moderate: [{n:"Full body circuit bandas",s:"3 rondas/15 reps",r:"60s",tip:"4-5 ejercicios encadenados"},{n:"Thruster bandas moderado",s:"3x15",r:"75s",tip:"Squat + press de hombros"}],
+      beginner: [{n:"Circuit bandas básico",s:"3 rondas/12 reps",r:"90s",tip:"Perfecto para entrenar en casa"},{n:"Squat + press banda",s:"3x15",r:"90s",tip:"Aprende los patrones funcionales básicos"}]
+    },
+    "Peso corporal": {
+      strict:   [{n:"Burpee + pull-up (si hay barra)",s:"5x10",r:"75s",tip:"Condicionamiento extremo"},{n:"Man maker sin mancuernas (push-up+mountain climber+jump)",s:"4x10",r:"60s",tip:"Secuencia nonstop"},{n:"Bear crawl + sprint",s:"4x20m+20m",r:"75s",tip:"Potencia y coordinación total"},{n:"Muscle-up (si hay barra)",s:"4x5",r:"120s",tip:"El ejercicio de gimnasia más completo"}],
+      moderate: [{n:"Burpees",s:"4x15",r:"75s",tip:"El mejor ejercicio cardio-fuerza"},{n:"Push-up + squat jump circuit",s:"3x15+15",r:"75s",tip:"Pecho y piernas sin descanso"},{n:"Mountain climbers + plancha lateral",s:"3x30+30s",r:"60s",tip:"Core completo"}],
+      beginner: [{n:"Burpees modificados",s:"3x10",r:"90s",tip:"Sin salto si es necesario"},{n:"Jumping jacks + flexiones",s:"3x15+10",r:"90s",tip:"Cardio y fuerza básica"},{n:"Sentadillas + flexiones",s:"3x15+10",r:"90s",tip:"Los dos movimientos base del bodyweight"}]
+    }
+  }
+};
+
+// Trainer config
+const TRAINER_CONFIG = {
+  strict:   {key:"strict",  label:"🔥 Entrenador Estricto", cls:"t-strict",   rest:"45-60s",  intensity:"Máxima", style:"Compuesto+Avanzado"},
+  moderate: {key:"moderate",label:"⚡ Entrenador Moderado", cls:"t-moderate", rest:"75-90s",  intensity:"Media",  style:"Equilibrado"},
+  beginner: {key:"beginner",label:"🛡️ Entrenador Principiante",cls:"t-beginner",rest:"90-120s",intensity:"Baja",   style:"Básico+Seguro"}
+};
+
+const EQUIPMENT_LIST = [
+  {id:"Mancuernas",   icon:"🏋️"}, {id:"Barras",          icon:"⚖️"},
+  {id:"Kettlebells",  icon:"🔔"}, {id:"TRX",              icon:"🪢"},
+  {id:"Máquinas",     icon:"⚙️"}, {id:"Poleas",           icon:"🔧"},
+  {id:"Bandas elásticas",icon:"🎯"},{id:"Peso corporal",  icon:"🤸"}
+];
+
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let state = {
+  nombre:"", apellido:"", trainer:"moderate", objetivo:"", level:"",
+  nutrition:{protein:0,carbs:0,fats:0,calories:0},
+  meals:[], exerciseCount:0, streak:1,
+  selectedEquip:[],
+  benchLeague:[
+    {name:"AlexFitness",kg:145},{name:"PowerMaster",kg:138},
+    {name:"IronKing",kg:132},{name:"ForgeChamp",kg:128}
+  ],
+  deadLeague:[
+    {name:"DeadliftGod",kg:240},{name:"BackMaster",kg:225},
+    {name:"IronBack",kg:210},{name:"PowerPull",kg:198}
+  ],
+  chatHistory: [],
+  charts:{}
+};
+
+// ═══════════════════════════════════════════════════════
+// REGISTER
+// ═══════════════════════════════════════════════════════
+function enterApp(){
+  const n = document.getElementById('reg_nombre').value.trim();
+  const a = document.getElementById('reg_apellido').value.trim();
+  if(!n||!a){alert('Por favor completa nombre y apellidos.');return;}
+  state.nombre = n; state.apellido = a;
+  state.trainer = document.getElementById('reg_trainer').value;
+  state.objetivo = document.getElementById('reg_objetivo').value;
+  state.level    = document.getElementById('reg_level').value;
+
+  document.getElementById('registerScreen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  initApp();
+}
+
+function initApp(){
+  const t = TRAINER_CONFIG[state.trainer];
+  document.getElementById('s_avatar').textContent = state.nombre.charAt(0).toUpperCase();
+  document.getElementById('s_name').textContent   = state.nombre+' '+state.apellido;
+  document.getElementById('s_trainer').textContent= t.label;
+  document.getElementById('d_name').textContent   = state.nombre;
+
+  // Trainer badge in workout
+  document.getElementById('wk_trainer_badge').innerHTML = `<span class="trainer-badge ${t.cls}">${t.label}</span>`;
+  document.getElementById('trainer_badge_wrap').innerHTML= `<span class="trainer-badge ${t.cls}">${t.label}</span>`;
+
+  // AI tip
+  const tips = {
+    strict: `Como Entrenador Estricto, voy a llevarte al límite. Hoy es día de máxima intensidad. Asegúrate de calentar bien, llevar un diario de fuerza y ejecutar cada serie con intención máxima. Sin excusas, sin medias tintas.`,
+    moderate: `Con tu perfil de entrenamiento moderado y tu objetivo de <b>${state.objetivo}</b>, esta semana enfócate en la progresión gradual. Añade un pequeño incremento de peso cuando puedas completar todas las series con buena técnica.`,
+    beginner: `Bienvenido a ForgeAI. Como principiante, lo más valioso es la consistencia y la técnica. Hoy céntrate en aprender el movimiento correcto, no en el peso. La fuerza llegará sola con el tiempo.`
+  };
+  document.getElementById('ai_tip').innerHTML = tips[state.trainer] || tips.moderate;
+
+  buildEquipGrid();
+  buildStrengthSelect();
+  initCharts();
+  initChat();
+  renderLeagues();
+  showPage('dashboard');
+}
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page_'+id).classList.add('active');
+  const navItems = document.querySelectorAll('.nav-item');
+  navItems.forEach(ni=>{if(ni.getAttribute('onclick')&&ni.getAttribute('onclick').includes("'"+id+"'")){ni.classList.add('active');}});
+}
+
+// ═══════════════════════════════════════════════════════
+// EQUIPMENT
+// ═══════════════════════════════════════════════════════
+function buildEquipGrid(){
+  const grid = document.getElementById('equip_grid');
+  grid.innerHTML = '';
+  EQUIPMENT_LIST.forEach(eq=>{
+    const div = document.createElement('div');
+    div.className = 'equip-option';
+    div.id = 'eq_'+eq.id.replace(/\s/g,'_');
+    div.innerHTML = `${eq.icon} ${eq.id}`;
+    div.onclick = ()=>toggleEquip(eq.id, div);
+    grid.appendChild(div);
+  });
+}
+
+function toggleEquip(id, el){
+  const idx = state.selectedEquip.indexOf(id);
+  if(idx>-1){state.selectedEquip.splice(idx,1);el.classList.remove('selected');}
+  else{state.selectedEquip.push(id);el.classList.add('selected');}
+}
+
+// ═══════════════════════════════════════════════════════
+// WORKOUT
+// ═══════════════════════════════════════════════════════
+function buildStrengthSelect(){
+  const sel = document.getElementById('wk_strength');
+  for(let i=0;i<=300;i+=5){
+    const opt=document.createElement('option');
+    opt.textContent=`${i}–${i+4} kg`;
+    sel.appendChild(opt);
+  }
+}
+
+function generateWorkout(){
+  const area   = document.getElementById('workout_area');
+  const muscle = document.getElementById('wk_muscle').value;
+  const trainer= state.trainer;
+  const equip  = state.selectedEquip;
+
+  area.innerHTML='';
+
+  if(equip.length===0){
+    area.innerHTML=`<div style="padding:20px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:16px;color:#fca5a5">
+      <strong>⚠️ Sin equipamiento seleccionado</strong><p style="margin-top:6px;font-size:.85rem">Selecciona al menos un tipo de equipamiento para generar tu rutina personalizada.</p></div>`;
+    return;
+  }
+
+  const muscleData = DB[muscle];
+  if(!muscleData){
+    area.innerHTML=`<p style="color:var(--muted)">Grupo muscular no disponible.</p>`;
+    return;
+  }
+
+  let totalAdded=0;
+  equip.forEach(eq=>{
+    if(!muscleData[eq]||!muscleData[eq][trainer]) return;
+    const exercises = muscleData[eq][trainer];
+    const t = TRAINER_CONFIG[trainer];
+
+    // Section header for equipment
+    const header = document.createElement('div');
+    header.style='margin:20px 0 10px;display:flex;align-items:center;gap:10px';
+    const eqObj = EQUIPMENT_LIST.find(e=>e.id===eq);
+    header.innerHTML=`<span style="font-size:1.3rem">${eqObj?eqObj.icon:'🏋️'}</span><span style="font-weight:700;font-size:1rem">${eq}</span><span class="badge badge-blue">${exercises.length} ejercicios</span>`;
+    area.appendChild(header);
+
+    exercises.forEach((ex,i)=>{
+      const card = document.createElement('div');
+      card.className = 'exercise-card';
+      const yt = 'https://www.youtube.com/results?search_query='+encodeURIComponent(ex.n+' técnica ejercicio');
+      card.innerHTML=`
+        <div class="exercise-header">
+          <div>
+            <div class="exercise-name">${ex.n}</div>
+            <div class="exercise-meta">
+              <span class="ex-tag ex-tag-blue">📊 ${ex.s}</span>
+              <span class="ex-tag ex-tag-green">⏱ Descanso: ${ex.r}</span>
+              <span class="ex-tag ex-tag-orange">🔥 ${t.intensity}</span>
+            </div>
+          </div>
+          <button class="btn-yt" onclick="window.open('${yt}','_blank')">▶ Ver técnica</button>
+        </div>
+        <div style="margin-top:10px;padding:10px 14px;background:rgba(99,102,241,.08);border-radius:10px;font-size:.82rem;color:#a5b4fc">
+          💡 ${ex.tip}
+        </div>`;
+      area.appendChild(card);
+      totalAdded++;
+    });
+  });
+
+  if(totalAdded===0){
+    area.innerHTML=`<div style="padding:20px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:16px;color:#fca5a5">
+      <strong>⚠️ Sin coincidencias</strong><p style="margin-top:6px;font-size:.85rem">El equipo seleccionado no tiene ejercicios disponibles para <b>${muscle}</b>.</p></div>`;
+    return;
+  }
+
+  state.exerciseCount += totalAdded;
+  document.getElementById('stat_ex').textContent = state.exerciseCount;
+  updateStats();
+}
+
+// ═══════════════════════════════════════════════════════
+// NUTRITION
+// ═══════════════════════════════════════════════════════
+const FOOD_DB = {
+  // Proteínas
+  "pollo":      {p:31,c:0, f:3.6,kcal_per100:165},"pechuga":    {p:31,c:0, f:3.6,kcal_per100:165},
+  "pavo":       {p:29,c:0, f:1,  kcal_per100:135},"atún":       {p:30,c:0, f:1,  kcal_per100:132},
+  "salmón":     {p:25,c:0, f:13, kcal_per100:208},"merluza":    {p:18,c:0, f:1.5,kcal_per100:90},
+  "sardinas":   {p:25,c:0, f:11, kcal_per100:208},"bacalao":    {p:20,c:0, f:0.7,kcal_per100:82},
+  "carne":      {p:26,c:0, f:15, kcal_per100:250},"ternera":    {p:26,c:0, f:15, kcal_per100:250},
+  "cerdo":      {p:27,c:0, f:14, kcal_per100:242},"huevo":      {p:13,c:1, f:11, kcal_per100:155},
+  "clara":      {p:11,c:0.7,f:0.2,kcal_per100:52},"tofu":       {p:8, c:2, f:4,  kcal_per100:76},
+  "tempeh":     {p:19,c:9, f:11, kcal_per100:193},"proteína":   {p:75,c:5, f:2,  kcal_per100:350},
+  "whey":       {p:75,c:5, f:2,  kcal_per100:350},"caseína":    {p:70,c:8, f:2,  kcal_per100:345},
+  "gambas":     {p:24,c:0, f:1,  kcal_per100:99}, "mejillones": {p:24,c:7, f:2,  kcal_per100:172},
+  // Carbohidratos
+  "arroz":      {p:2.7,c:28,f:0.3,kcal_per100:130},"pasta":      {p:5, c:25,f:0.5,kcal_per100:131},
+  "pan":        {p:9, c:49,f:3,  kcal_per100:265},"avena":      {p:13,c:66,f:7,  kcal_per100:389},
+  "patata":     {p:2, c:17,f:0.1,kcal_per100:77}, "boniato":    {p:1.6,c:20,f:0.1,kcal_per100:86},
+  "quinoa":     {p:4.4,c:21,f:1.9,kcal_per100:120},"maíz":       {p:3.4,c:19,f:1.5,kcal_per100:96},
+  "lenteja":    {p:9, c:20,f:0.4,kcal_per100:116},"garbanzo":   {p:8.9,c:27,f:2.6,kcal_per100:164},
+  "judías":     {p:7.6,c:22,f:0.5,kcal_per100:127},"guisantes": {p:5, c:14,f:0.4,kcal_per100:81},
+  "torta":      {p:3, c:15,f:2,  kcal_per100:93}, "galleta":    {p:4, c:65,f:15, kcal_per100:430},
+  "cereal":     {p:6, c:72,f:4,  kcal_per100:350},"granola":    {p:4, c:60,f:7,  kcal_per100:456},
+  // Grasas saludables
+  "aguacate":   {p:2, c:9, f:15, kcal_per100:160},"aceite":     {p:0, c:0, f:100,kcal_per100:884},
+  "nueces":     {p:15,c:14,f:65, kcal_per100:654},"almendras":  {p:21,c:22,f:50, kcal_per100:576},
+  "cacahuete":  {p:26,c:16,f:49, kcal_per100:567},"mantequilla":{p:1, c:0, f:81, kcal_per100:717},
+  "coco":       {p:3.3,c:15,f:33,kcal_per100:354},"semillas":   {p:18,c:29,f:42, kcal_per100:534},
+  "tahini":     {p:17,c:26,f:54, kcal_per100:595},"palta":      {p:2, c:9, f:15, kcal_per100:160},
+  // Frutas
+  "plátano":    {p:1.1,c:23,f:0.3,kcal_per100:89},"manzana":    {p:0.3,c:14,f:0.2,kcal_per100:52},
+  "naranja":    {p:0.9,c:12,f:0.1,kcal_per100:47},"fresas":     {p:0.7,c:8, f:0.3,kcal_per100:33},
+  "mango":      {p:0.8,c:15,f:0.4,kcal_per100:60},"piña":       {p:0.5,c:13,f:0.1,kcal_per100:50},
+  "uva":        {p:0.7,c:18,f:0.2,kcal_per100:69},"sandía":     {p:0.6,c:8, f:0.2,kcal_per100:30},
+  "melón":      {p:0.5,c:8, f:0.2,kcal_per100:34},"pera":       {p:0.4,c:15,f:0.1,kcal_per100:57},
+  "kiwi":       {p:1.1,c:15,f:0.5,kcal_per100:61},"arándanos":  {p:0.7,c:14,f:0.3,kcal_per100:57},
+  "cerezas":    {p:1, c:16,f:0.2,kcal_per100:63}, "melocotón":  {p:0.9,c:10,f:0.3,kcal_per100:39},
+  // Lácteos
+  "leche":      {p:3.4,c:5, f:3.7,kcal_per100:61},"yogur":      {p:10,c:6, f:0.4,kcal_per100:59},
+  "queso":      {p:25,c:1, f:33, kcal_per100:402},"requesón":   {p:11,c:3, f:4,  kcal_per100:98},
+  "kéfir":      {p:3.5,c:5, f:3.5,kcal_per100:61},"mantequilla de cacahuete":{p:25,c:20,f:50,kcal_per100:588},
+  // Verduras
+  "espinaca":   {p:2.9,c:3.6,f:0.4,kcal_per100:23},"brócoli":   {p:2.8,c:7, f:0.4,kcal_per100:34},
+  "lechuga":    {p:1.4,c:2.9,f:0.2,kcal_per100:15},"tomate":     {p:0.9,c:3.9,f:0.2,kcal_per100:18},
+  "pepino":     {p:0.7,c:3.6,f:0.1,kcal_per100:16},"zanahoria":  {p:0.9,c:10,f:0.2,kcal_per100:41},
+  "pimiento":   {p:1, c:6, f:0.3,kcal_per100:31}, "cebolla":    {p:1.1,c:9, f:0.1,kcal_per100:40},
+  "ajo":        {p:6.4,c:33,f:0.5,kcal_per100:149},"calabacín":  {p:1.2,c:3.1,f:0.3,kcal_per100:17},
+  // Comida rápida/procesada
+  "pizza":      {p:11,c:33,f:10, kcal_per100:266},"hamburguesa":{p:17,c:24,f:14, kcal_per100:295},
+  "kebab":      {p:15,c:20,f:18, kcal_per100:300},"hot dog":    {p:10,c:18,f:14, kcal_per100:250},
+  "patatas fritas":{p:3.4,c:36,f:17,kcal_per100:312},"nuggets":  {p:15,c:19,f:14, kcal_per100:266},
+  "burrito":    {p:13,c:32,f:9,  kcal_per100:250},"sushi":      {p:7, c:28,f:0.8,kcal_per100:150},
+  "sandwich":   {p:12,c:35,f:8,  kcal_per100:256},"bocadillo":  {p:12,c:35,f:8,  kcal_per100:256},
+  // Suplementos/fitness
+  "creatina":   {p:0, c:0, f:0,  kcal_per100:0},  "bcaa":       {p:70,c:0, f:0,  kcal_per100:280},
+  "maltodextrina":{p:0,c:95,f:0, kcal_per100:380},"dextrosa":   {p:0, c:100,f:0, kcal_per100:400},
+  "cafeína":    {p:0, c:0, f:0,  kcal_per100:0},
+  // Bebidas
+  "zumo":       {p:0.5,c:10,f:0.1,kcal_per100:45},"batido":     {p:15,c:25,f:3,  kcal_per100:180},
+  "leche vegetal":{p:1,c:6, f:2,  kcal_per100:45},"café":       {p:0.3,c:0,f:0,  kcal_per100:2},
+  "agua":       {p:0, c:0, f:0,  kcal_per100:0},  "refresco":   {p:0, c:11,f:0,  kcal_per100:42}
+};
+
+function findFood(input){
+  input = input.toLowerCase();
+  for(const key of Object.keys(FOOD_DB)){
+    if(input.includes(key)) return {key, data:FOOD_DB[key]};
+  }
+  return null;
+}
+
+function estimateGrams(input){
+  const m100 = input.match(/(\d+)\s*g/);
+  if(m100) return parseInt(m100[1]);
+  if(input.includes('plato')||input.includes('racion')||input.includes('ración')) return 250;
+  if(input.includes('pequeño')||input.includes('poco')) return 80;
+  if(input.includes('grande')||input.includes('doble')) return 350;
+  return 150;
+}
+
+function addFood(){
+  const input   = document.getElementById('food_input').value.trim();
+  const type    = document.getElementById('food_type').value;
+  const warn    = document.getElementById('food_warning');
+  const succ    = document.getElementById('food_success');
+  warn.classList.add('hidden'); succ.classList.add('hidden');
+
+  if(!input){warn.textContent='⚠️ Escribe un alimento o comida.';warn.classList.remove('hidden');return;}
+
+  const found = findFood(input);
+  if(!found){
+    warn.textContent='⚠️ Alimento no reconocido. Prueba con: pollo, arroz, huevo, proteína, avena, plátano, salmón...';
+    warn.classList.remove('hidden');return;
+  }
+
+  const grams = estimateGrams(input);
+  const ratio = grams/100;
+  const p  = Math.round(found.data.p * ratio);
+  const c  = Math.round(found.data.c * ratio);
+  const f  = Math.round(found.data.f * ratio);
+  const kc = Math.round(found.data.kcal_per100 * ratio);
+
+  state.nutrition.protein  += p;
+  state.nutrition.carbs    += c;
+  state.nutrition.fats     += f;
+  state.nutrition.calories += kc;
+
+  state.meals.push({type,name:input,p,c,f,kc});
+
+  // Update chart
+  const chart = state.charts.nutri;
+  chart.data.datasets[0].data = [state.nutrition.protein, state.nutrition.carbs, state.nutrition.fats];
+  chart.update();
+
+  // Feedback
+  let feedback = '';
+  const t = state.nutrition;
+  if(t.protein<80)  feedback='💪 Proteína baja ('+t.protein+'g). Añade más fuentes proteicas.';
+  else if(t.protein>200) feedback='⚠️ Proteína muy alta ('+t.protein+'g). Asegúrate de hidratarte bien.';
+  else if(t.carbs>400)   feedback='⚠️ Carbohidratos elevados ('+t.carbs+'g). Controla el aporte.';
+  else if(t.calories>3500) feedback='⚠️ Calorías muy elevadas ('+t.calories+' kcal). Revisa las porciones.';
+  else if(t.calories>0&&t.protein>=100) feedback='✅ Perfil nutricional equilibrado. ¡Bien hecho!';
+  else feedback='📊 Sigue registrando comidas para obtener análisis completo.';
+  document.getElementById('nutri_feedback').textContent = feedback;
+
+  // Render meal
+  const hist = document.getElementById('meal_history');
+  if(hist.querySelector('p')) hist.innerHTML='';
+  const row = document.createElement('div');
+  row.className='meal-card';
+  row.innerHTML=`<div><strong style="font-size:.9rem">${input}</strong><div style="color:var(--muted);font-size:.78rem;margin-top:2px">${type} · ${grams}g estimados</div></div>
+    <div class="meal-macros"><span class="macro-pill macro-p">P: ${p}g</span><span class="macro-pill macro-c">C: ${c}g</span><span class="macro-pill macro-f">G: ${f}g</span><span style="color:var(--orange);font-weight:700;font-size:.82rem">${kc} kcal</span></div>`;
+  hist.prepend(row);
+
+  succ.textContent=`✅ ${found.key} analizado: ${kc} kcal | P:${p}g C:${c}g G:${f}g`;
+  succ.classList.remove('hidden');
+  document.getElementById('food_input').value='';
+  updateStats();
+}
+
+// ═══════════════════════════════════════════════════════
+// CHAT IA
+// ═══════════════════════════════════════════════════════
+const AI_RESPONSES = {
+  fuerza:[
+    "Tu fuerza ha mejorado significativamente este mes. La consistencia en el entrenamiento compound está dando frutos. Para seguir progresando, asegúrate de aplicar sobrecarga progresiva: añade 2.5kg cada semana cuando puedas completar todas las series con buena técnica.",
+    "El progreso de fuerza toma tiempo. Según tu historial, estás avanzando correctamente para tu nivel. Recuerda que la fuerza se construye en semanas y meses, no en días. ¿Estás durmiendo las 7-9 horas recomendadas?",
+    "Para maximizar el desarrollo de fuerza, combina trabajo pesado (3-6 reps) con trabajo de hipertrofia (8-15 reps). Actualmente tu protocolo se inclina hacia la hipertrofia. Considera añadir una semana de fuerza máxima cada 4-6 semanas."
+  ],
+  nutricion:[
+    `Has registrado ${()=>state.nutrition.calories} kcal hoy con ${()=>state.nutrition.protein}g de proteína. Para tu objetivo de ${()=>state.objetivo}, esto es un buen punto de partida. Recuerda que la consistencia nutricional durante semanas tiene más impacto que la perfección de un solo día.`,
+    "Tu ingesta de proteína es clave para la recuperación muscular. El objetivo mínimo es 1.6g por kg de peso corporal. Si entrenas duro, puede llegar hasta 2.2g/kg. Distribuye la proteína en 4-5 comidas para maximizar la síntesis proteica.",
+    "Analizo tu patrón nutricional y veo oportunidades de mejora. Asegúrate de consumir carbohidratos en tus comidas pre y post entrenamiento. Las grasas saludables (aguacate, nueces, aceite de oliva) son importantes para las hormonas y la recuperación."
+  ],
+  cansancio:[
+    "La fatiga que describes puede ser acumulación de estrés de entrenamiento. Esto es normal cada 4-6 semanas. Te recomiendo una semana de descarga: reduce el volumen un 40-50% manteniendo la intensidad. Verás que después te sentirás más fuerte.",
+    "El cansancio excesivo puede ser señal de sobreentrenamiento o falta de recuperación. Revisa: ¿estás durmiendo 7-9h? ¿Tu nutrición es suficiente? ¿Tienes algún estresante extra en tu vida? Todos estos factores afectan la recuperación.",
+    "Tres señales de sobreentrenamiento: rendimiento que baja semana a semana, cansancio persistente, y falta de motivación. Si tienes dos o más, considera tomar 5-7 días de descanso activo (caminar, estirar). El descanso es parte del entrenamiento."
+  ],
+  peso:[
+    "Para cambios de composición corporal, la nutrición representa el 70-80% del resultado. El entrenamiento preserva o construye músculo, pero el déficit o superávit calórico determina la dirección. ¿Cuántas calorías aproximadas consumes al día?",
+    "La báscula puede engañar a corto plazo por variaciones de agua, glucógeno y digestión. Mejor usa medidas corporales (cintura, cadera, brazos) y fotos de progreso cada 4 semanas. Son indicadores más fiables de tu composición.",
+    "La velocidad ideal de cambio de composición corporal: para perder grasa, 0.5-1% del peso corporal por semana. Para ganar músculo, 0.25-0.5% por semana. Si avanzas más rápido, probablemente estás perdiendo músculo o ganando grasa."
+  ],
+  general:[
+    `Hola ${()=>state.nombre}! Estoy analizando tu progreso. Llevas una racha activa y tu historial muestra compromiso. Las áreas donde más puedes mejorar son la consistencia en la nutrición y asegurarte de dormir suficiente. ¿Hay algo específico que quieras mejorar?`,
+    "El entrenamiento efectivo tiene tres pilares: estímulo adecuado (entrenamiento), combustible (nutrición) y recuperación (sueño). La mayoría de personas se obsesionan con el entrenamiento y descuidan los otros dos. ¿Cómo está tu sueño y nutrición últimamente?",
+    "El progreso no es lineal. Habrá semanas mejores y semanas peores. Lo que importa es la tendencia a largo plazo. Si en 4-8 semanas ves progreso (aunque sea pequeño), vas bien. Confía en el proceso."
+  ],
+  lesion:[
+    "Si tienes dolor agudo o persistente, lo primero es consultar con un fisioterapeuta. No ignores las señales de tu cuerpo. Mientras tanto, puedes seguir entrenando las zonas que no están afectadas. El reposo total raramente es necesario.",
+    "Muchas lesiones de gym son por exceso de volumen, mala técnica o falta de calentamiento. El principio RICE (Reposo, Hielo, Compresión, Elevación) aplica en las primeras 48h. Después, el movimiento suave y progresivo acelera la recuperación.",
+    "Una lesión no significa parar el entrenamiento completamente. Significa entrenamiento inteligente. Habla con un profesional de la salud para un plan de rehabilitación que te permita mantener tu condición mientras te recuperas."
+  ]
+};
+
+function getAIResponse(msg){
+  const m = msg.toLowerCase();
+  let category = 'general';
+  if(m.includes('fuerza')||m.includes('peso')||m.includes('kg')||m.includes('press')||m.includes('progres')||m.includes('mejor')) category='fuerza';
+  else if(m.includes('comer')||m.includes('nutri')||m.includes('comida')||m.includes('proteína')||m.includes('dieta')||m.includes('calor')) category='nutricion';
+  else if(m.includes('cansad')||m.includes('fatiga')||m.includes('agotad')||m.includes('dormir')||m.includes('descanso')||m.includes('recover')) category='cansancio';
+  else if(m.includes('peso corporal')||m.includes('adelg')||m.includes('bajar')||m.includes('grasa')||m.includes('músculo')||m.includes('composición')) category='peso';
+  else if(m.includes('dolor')||m.includes('lesión')||m.includes('lesion')||m.includes('herido')||m.includes('molestia')) category='lesion';
+
+  const pool = AI_RESPONSES[category];
+  let response = pool[Math.floor(Math.random()*pool.length)];
+
+  // Add nutrition data dynamically
+  if(state.nutrition.calories>0){
+    response += `\n\n📊 *Datos de hoy:* ${state.nutrition.calories} kcal | Proteína: ${state.nutrition.protein}g | Carbs: ${state.nutrition.carbs}g | Grasas: ${state.nutrition.fats}g`;
+  }
+
+  return response;
+}
+
+function initChat(){
+  const msgs = document.getElementById('chat_msgs');
+  msgs.innerHTML='';
+  const welcome = `¡Hola ${state.nombre}! Soy tu entrenador IA ForgeAI. Estoy aquí para analizar tu progreso, responderte dudas sobre entrenamiento, nutrición y recuperación. Cuéntame: ¿cómo te has sentido en tus últimas sesiones?`;
+  appendMsg(welcome,'ai');
+  state.chatHistory.push({role:'assistant',content:welcome});
+}
+
+function appendMsg(text,role,typing=false){
+  const msgs = document.getElementById('chat_msgs');
+  const div = document.createElement('div');
+  if(typing){
+    div.className='msg msg-ai';div.id='typing_indicator';
+    div.innerHTML=`<div class="msg-typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+  } else {
+    div.className=`msg msg-${role}`;
+    div.innerHTML=text.replace(/\n/g,'<br>').replace(/\*(.*?)\*/g,'<em>$1</em>');
+  }
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+  return div;
+}
+
+function sendChatMsg(){
+  const inp  = document.getElementById('chat_input');
+  const text = inp.value.trim();
+  if(!text) return;
+  inp.value='';
+
+  appendMsg(text,'user');
+  state.chatHistory.push({role:'user',content:text});
+
+  const typingEl = appendMsg('','ai',true);
+
+  setTimeout(()=>{
+    typingEl.remove();
+    const response = getAIResponse(text);
+    appendMsg(response,'ai');
+    state.chatHistory.push({role:'assistant',content:response});
+    updateNutritionProgress();
+  }, 1200+Math.random()*800);
+}
+
+function askSuggested(text){
+  document.getElementById('chat_input').value=text;
+  sendChatMsg();
+  showPage('chat');
+}
+
+function updateNutritionProgress(){
+  const pct = Math.min(100,Math.round((state.nutrition.protein/150)*100));
+  document.getElementById('prog_nutri_bar').style.width=pct+'%';
+  document.getElementById('prog_nutri_label').textContent = pct>60?'Bien':'Mejorable';
+  document.getElementById('prog_nutri_label').style.color = pct>60?'var(--green)':'var(--orange)';
+}
+
+// ═══════════════════════════════════════════════════════
+// LEAGUES
+// ═══════════════════════════════════════════════════════
+function renderLeagues(){
+  renderLeagueTable('league_bench',state.benchLeague);
+  renderLeagueTable('league_dead',state.deadLeague);
+}
+
+function renderLeagueTable(id,data){
+  const el = document.getElementById(id);
+  const sorted = [...data].sort((a,b)=>b.kg-a.kg);
+  el.innerHTML = sorted.map((r,i)=>{
+    const rClass = i===0?'gold':i===1?'silver':i===2?'bronze':'';
+    return `<div class="league-row">
+      <div class="rank-num ${rClass}">#${i+1}</div>
+      <div class="rank-name">${r.name}</div>
+      <div class="rank-score">${r.kg} kg</div>
+    </div>`;
+  }).join('');
+}
+
+function submitBench(){
+  const val = parseFloat(document.getElementById('bench_input').value);
+  if(!val||val<20||val>500){alert('Introduce un valor entre 20 y 500 kg.');return;}
+  state.benchLeague.push({name:state.nombre+' '+state.apellido,kg:val});
+  document.getElementById('bench_input').value='';
+  renderLeagues();
+}
+
+function submitDead(){
+  const val = parseFloat(document.getElementById('dead_input').value);
+  if(!val||val<20||val>700){alert('Introduce un valor entre 20 y 700 kg.');return;}
+  state.deadLeague.push({name:state.nombre+' '+state.apellido,kg:val});
+  document.getElementById('dead_input').value='';
+  renderLeagues();
+}
+
+// ═══════════════════════════════════════════════════════
+// CHARTS
+// ═══════════════════════════════════════════════════════
+function initCharts(){
+  const chartDefaults = {
+    plugins:{legend:{labels:{color:'#94a3b8',font:{family:'Space Grotesk',size:12}}}},
+    scales:{x:{ticks:{color:'#64748b'},grid:{color:'rgba(255,255,255,.04)'}},
+            y:{ticks:{color:'#64748b'},grid:{color:'rgba(255,255,255,.04)'}}}
+  };
+
+  // Dashboard chart
+  state.charts.dash = new Chart(document.getElementById('dashChart'),{
+    type:'line',
+    data:{labels:['L','M','X','J','V','S','D'],
+      datasets:[{label:'Rendimiento %',data:[45,62,55,78,82,91,100],
+        borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,.15)',fill:true,tension:.4,pointRadius:4}]},
+    options:{...chartDefaults,responsive:true}
+  });
+
+  // Nutrition doughnut
+  state.charts.nutri = new Chart(document.getElementById('nutri_chart'),{
+    type:'doughnut',
+    data:{labels:['Proteína','Carbohidratos','Grasas'],
+      datasets:[{data:[0,0,0],backgroundColor:['#6366f1','#eab308','#ef4444'],borderWidth:0}]},
+    options:{plugins:{legend:{labels:{color:'#94a3b8'}}},cutout:'65%',responsive:true}
+  });
+
+  // Strength chart
+  state.charts.strength = new Chart(document.getElementById('strength_chart'),{
+    type:'bar',
+    data:{labels:['Ene','Feb','Mar','Abr','May'],
+      datasets:[
+        {label:'Pecho (kg)',data:[80,85,90,95,102],backgroundColor:'rgba(99,102,241,.7)',borderRadius:8},
+        {label:'Espalda (kg)',data:[100,108,115,120,130],backgroundColor:'rgba(6,182,212,.7)',borderRadius:8},
+        {label:'Piernas (kg)',data:[120,130,140,150,162],backgroundColor:'rgba(16,185,129,.7)',borderRadius:8}
+      ]},
+    options:{...chartDefaults,responsive:true}
+  });
+
+  // Calories chart
+  state.charts.calories = new Chart(document.getElementById('cal_chart'),{
+    type:'line',
+    data:{labels:['L','M','X','J','V','S','D'],
+      datasets:[{label:'Calorías',data:[2200,2450,2100,2600,2350,2800,2400],
+        borderColor:'#f97316',backgroundColor:'rgba(249,115,22,.1)',fill:true,tension:.4,pointRadius:4}]},
+    options:{...chartDefaults,responsive:true}
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// REVIEWS
+// ═══════════════════════════════════════════════════════
+const BANNED_WORDS = ['mierda','idiota','gilipollas','fuck','shit','imbécil','cerdo','basura'];
+
+function publishReview(){
+  const text = document.getElementById('review_input').value.trim();
+  const warn = document.getElementById('review_warning');
+  warn.classList.add('hidden');
+  if(!text){warn.textContent='⚠️ Escribe una opinión antes de publicar.';warn.classList.remove('hidden');return;}
+  if(BANNED_WORDS.some(w=>text.toLowerCase().includes(w))){
+    warn.textContent='⚠️ ForgeAI detectó lenguaje inapropiado. Por favor sé respetuoso.';warn.classList.remove('hidden');return;}
+  if(text.includes('@')){
+    warn.textContent='⚠️ Las opiniones no pueden contener menciones (@). Comparte tu experiencia de forma general.';warn.classList.remove('hidden');return;}
+
+  const div=document.createElement('div');
+  div.className='card';
+  div.style='border-radius:14px;margin-bottom:12px;padding:16px';
+  div.innerHTML=`<div style="color:#fde047;margin-bottom:6px">⭐⭐⭐⭐⭐</div>
+    <p style="font-size:.9rem;line-height:1.6;color:var(--muted)">${text}</p>
+    <strong style="font-size:.82rem;color:#93c5fd">— ${state.nombre} ${state.apellido.charAt(0)}.</strong>`;
+  document.getElementById('reviews_list').prepend(div);
+  document.getElementById('review_input').value='';
+}
+
+// ═══════════════════════════════════════════════════════
+// STATS UPDATE
+// ═══════════════════════════════════════════════════════
+function updateStats(){
+  document.getElementById('stat_cal').textContent  = state.nutrition.calories;
+  document.getElementById('stat_prot').textContent = state.nutrition.protein+'g';
+  const pctProt = Math.round((state.nutrition.protein/150)*100);
+  document.getElementById('stat_prot_ch').textContent = pctProt+'% de objetivo 150g';
+  document.getElementById('stat_prot_ch').className = 'stat-change '+(pctProt>=70?'up':'down');
+  document.getElementById('an_kcal').textContent = state.nutrition.calories;
+  document.getElementById('an_streak').textContent = state.streak;
+  document.getElementById('stat_streak').textContent = state.streak;
+}
+
+// ═══════════════════════════════════════════════════════
+// KEYBOARD
+// ═══════════════════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  if(e.target.id==='chat_input'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChatMsg();}
+});
+
+// Auto-cleanup reviews
+setInterval(()=>{
+  document.querySelectorAll('#reviews_list .card p').forEach(p=>{
+    if(BANNED_WORDS.some(w=>p.textContent.toLowerCase().includes(w))){p.closest('.card')?.remove();}
+  });
+},60000);
+</script>
+</body>
+</html>
